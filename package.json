@@ -2,6 +2,6 @@
   "name": "ethioinvest-worker",
   "private": true,
   "dependencies": {
-    "pg": "^8.13.1"
+    "postgres": "^3.4.5"
   }
 }
