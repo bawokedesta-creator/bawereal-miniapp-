@@ -1,4 +1,4 @@
-import { Client } from "pg";
+import postgres from "postgres";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,38 +16,15 @@ function jsonResponse(data, status = 200) {
   });
 }
 
-function cleanConnectionString(rawUrl) {
-  if (!rawUrl) return rawUrl;
+function normalizeDbUrl(raw) {
+  if (!raw) return raw;
+  const trimmed = raw.trim();
   try {
-    const parsed = new URL(rawUrl.trim());
-    parsed.searchParams.delete("sslmode");
-    return parsed.toString();
+    const u = new URL(trimmed);
+    u.searchParams.delete("sslmode");
+    return u.toString();
   } catch {
-    return rawUrl.trim().replace(/[?&]sslmode=[^&]+/gi, "");
-  }
-}
-
-async function queryDb(env, sql) {
-  if (!env.DATABASE_URL) {
-    throw new Error("DATABASE_URL is not configured");
-  }
-
-  const connStr = cleanConnectionString(env.DATABASE_URL);
-  const client = new Client({
-    connectionString: connStr,
-    connectionTimeoutMillis: 10000,
-    query_timeout: 10000,
-    ssl: {
-      rejectUnauthorized: false,
-    },
-  });
-
-  await client.connect();
-  try {
-    const res = await client.query(sql);
-    return res.rows[0];
-  } finally {
-    await client.end().catch(() => {});
+    return trimmed;
   }
 }
 
@@ -70,12 +47,28 @@ export default {
       }
 
       if (path === "/api/health" && request.method === "GET") {
-        const row = await queryDb(env, "SELECT NOW() AS server_time");
-        return jsonResponse({
-          status: "ok",
-          database: "Aiven PostgreSQL Connected",
-          server_time: row.server_time,
+        if (!env.DATABASE_URL) {
+          throw new Error("DATABASE_URL secret is missing");
+        }
+
+        const dbUrl = normalizeDbUrl(env.DATABASE_URL);
+        const sql = postgres(dbUrl, {
+          ssl: { rejectUnauthorized: false },
+          max: 1,
+          connect_timeout: 15,
+          idle_timeout: 5,
         });
+
+        try {
+          const rows = await sql`SELECT NOW() AS server_time`;
+          return jsonResponse({
+            status: "ok",
+            database: "Aiven PostgreSQL Connected",
+            server_time: rows[0].server_time,
+          });
+        } finally {
+          await sql.end({ timeout: 2 }).catch(() => {});
+        }
       }
 
       return jsonResponse({ error: "Not Found", path }, 404);
@@ -85,6 +78,8 @@ export default {
           status: "error",
           message: err?.message || "Internal Server Error",
           code: err?.code || null,
+          name: err?.name || null,
+          cause: err?.cause?.message || err?.cause || null,
         },
         500
       );
