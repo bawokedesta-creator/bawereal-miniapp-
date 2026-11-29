@@ -16,13 +16,27 @@ function jsonResponse(data, status = 200) {
   });
 }
 
-async function withDb(env, fn) {
+function cleanConnectionString(rawUrl) {
+  if (!rawUrl) return rawUrl;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    parsed.searchParams.delete("sslmode");
+    return parsed.toString();
+  } catch {
+    return rawUrl.trim().replace(/[?&]sslmode=[^&]+/gi, "");
+  }
+}
+
+async function queryDb(env, sql) {
   if (!env.DATABASE_URL) {
     throw new Error("DATABASE_URL is not configured");
   }
 
+  const connStr = cleanConnectionString(env.DATABASE_URL);
   const client = new Client({
-    connectionString: env.DATABASE_URL,
+    connectionString: connStr,
+    connectionTimeoutMillis: 10000,
+    query_timeout: 10000,
     ssl: {
       rejectUnauthorized: false,
     },
@@ -30,14 +44,15 @@ async function withDb(env, fn) {
 
   await client.connect();
   try {
-    return await fn(client);
+    const res = await client.query(sql);
+    return res.rows[0];
   } finally {
     await client.end().catch(() => {});
   }
 }
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
@@ -48,22 +63,18 @@ export default {
     try {
       if (path === "/" && request.method === "GET") {
         return jsonResponse({
-          service: "ethioinvest-api",
+          service: "ethioereal-miniapp",
           status: "running",
           endpoints: ["/api/health"],
         });
       }
 
       if (path === "/api/health" && request.method === "GET") {
-        const result = await withDb(env, async (client) => {
-          const res = await client.query("SELECT NOW() AS server_time");
-          return res.rows[0];
-        });
-
+        const row = await queryDb(env, "SELECT NOW() AS server_time");
         return jsonResponse({
           status: "ok",
           database: "Aiven PostgreSQL Connected",
-          server_time: result.server_time,
+          server_time: row.server_time,
         });
       }
 
@@ -72,7 +83,8 @@ export default {
       return jsonResponse(
         {
           status: "error",
-          message: err.message || "Internal Server Error",
+          message: err?.message || "Internal Server Error",
+          code: err?.code || null,
         },
         500
       );
