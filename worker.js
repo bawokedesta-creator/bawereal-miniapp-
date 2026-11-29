@@ -40,8 +40,9 @@ function getSql(rawUrl) {
       max: 1,
       prepare: false,
       fetch_types: false,
-      connect_timeout: 10,
-      idle_timeout: 20,
+      connect_timeout: 5,
+      idle_timeout: 10,
+      max_lifetime: 60,
     });
   }
   return sqlClient;
