@@ -1,4 +1,4 @@
-name = "ethioinvest-api"
+name = "ethioereal-miniapp"
 main = "worker.js"
 compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
