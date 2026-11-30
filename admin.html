@@ -6,20 +6,21 @@
   <title>EthioInvest - Admin Control Panel</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: #090d16; color: #f8fafc; padding: 14px; max-width: 720px; margin: 0 auto; min-height: 100vh; }
+    body { background-color: #090d16; color: #f8fafc; padding: 14px; max-width: 820px; margin: 0 auto; min-height: 100vh; }
 
     .admin-header {
       display: flex; justify-content: space-between; align-items: center;
       background: #111827; border: 1px solid #1f2937; padding: 12px 14px;
-      border-radius: 14px; margin-bottom: 12px; gap: 8px;
+      border-radius: 14px; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;
     }
     .admin-title { font-size: 1.05rem; font-weight: 800; color: #38bdf8; }
     .admin-sub { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
-    .header-right { display: flex; align-items: center; gap: 6px; }
+    .header-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .lang-box { display: flex; background: #0b1120; border-radius: 8px; padding: 2px; border: 1px solid #334155; }
     .lang-btn { background: transparent; color: #94a3b8; border: none; padding: 5px 8px; font-size: 0.74rem; font-weight: 700; border-radius: 6px; cursor: pointer; }
     .lang-btn.active { background: #0284c7; color: #ffffff; }
     .sync-btn { background: #1e293b; color: #38bdf8; border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+    .logout-admin-btn { background: #450a0a; color: #fca5a5; border: 1px solid #ef4444; padding: 6px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
 
     #admin-gate { background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 20px; margin-top: 18px; }
     #admin-gate h2 { font-size: 1.05rem; color: #38bdf8; margin-bottom: 12px; text-align: center; }
@@ -57,11 +58,10 @@
       -webkit-overflow-scrolling: touch;
       padding-bottom: 4px;
       margin-bottom: 12px;
-      touch-action: pan-x;
     }
     .h-tab-btn {
       flex: 1 0 auto;
-      min-width: 92px;
+      min-width: 96px;
       background: #111827;
       color: #cbd5e1;
       border: 1px solid #1f2937;
@@ -96,7 +96,6 @@
       border-radius: 14px;
       padding: 14px;
       margin-bottom: 12px;
-      touch-action: pan-y;
     }
     .section-title {
       font-size: 0.95rem;
@@ -105,6 +104,38 @@
       margin-bottom: 10px;
       padding-bottom: 8px;
       border-bottom: 1px solid #1f2937;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid #1e293b;
+      background: #0b1120;
+      margin-bottom: 12px;
+    }
+    table.ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      min-width: 560px;
+    }
+    table.ledger-table th {
+      background: #172033;
+      color: #38bdf8;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid #334155;
+      font-weight: 800;
+    }
+    table.ledger-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #1e293b;
+      color: #e2e8f0;
+      vertical-align: middle;
+    }
+    table.ledger-table tr:last-child td {
+      border-bottom: none;
     }
 
     .record-card {
@@ -150,14 +181,11 @@
 
     .action-btns-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 7px;
     }
-    .action-btns-grid.four-cols {
-      grid-template-columns: repeat(4, 1fr);
-    }
-    @media (max-width: 460px) {
-      .action-btns-grid.four-cols {
+    @media (max-width: 480px) {
+      .action-btns-grid {
         grid-template-columns: repeat(2, 1fr);
       }
     }
@@ -197,7 +225,7 @@
   <div class="admin-header">
     <div>
       <div class="admin-title" data-i18n="adminTitle">EthioInvest Admin</div>
-      <div class="admin-sub" id="adminSubText" data-i18n="adminSub">Cloudflare Worker • Tap Tab to View Full Info</div>
+      <div class="admin-sub" id="adminSubText" data-i18n="adminSub">Cloudflare Worker • Stays Logged In Until Logout</div>
     </div>
     <div class="header-right">
       <button class="sync-btn" onclick="syncAllData()" data-i18n="syncBtn">↻ Sync</button>
@@ -205,6 +233,7 @@
         <button class="lang-btn" id="btnAmAdmin" onclick="setAdminLanguage('am')">አማ</button>
         <button class="lang-btn active" id="btnEnAdmin" onclick="setAdminLanguage('en')">EN</button>
       </div>
+      <button class="logout-admin-btn" id="adminLogoutBtn" onclick="logoutAdmin()" style="display:none;" data-i18n="logoutBtn">Logout</button>
     </div>
   </div>
 
@@ -267,6 +296,8 @@
     const API_BASE = "https://ethioereal-miniapp.negesetemesgenworkie.workers.dev";
     const ADMIN_PIN = "1234";
     const ADMIN_CACHE_KEY = "ethioinvest_admin_panel_cache_v1";
+    const ADMIN_SESSION_KEY = "ethioinvest_admin_logged_in_v1";
+    const USER_SESSION_KEY = "ethioinvest_active_session_v1";
 
     let adminLang = "en";
     let activeAdminTab = "user";
@@ -275,6 +306,35 @@
       users: {},
       requests: { deposits: [], withdrawals: [], referrals: [], packages: [] },
       announcements: []
+    };
+
+    const i18n = {
+      en: {
+        adminTitle: "EthioInvest Admin", adminSub: "Cloudflare Worker • Stays Logged In Until Logout",
+        syncBtn: "↻ Sync", logoutBtn: "Logout", gateTitle: "Admin Access",
+        pinLabel: "Admin PIN / Passcode (Default: 1234)", openPanelBtn: "Open Admin Dashboard",
+        announceHeader: "Post Announcement to Users", postBtn: "Post",
+        addBtn: "+ Add Balance", deductBtn: "- Deduct Balance", deleteUserBtn: "Delete User",
+        reviewTitle: "Full Activity Details", closeBtn: "Close",
+        emptyUser: "No registered users yet.",
+        emptyDeposit: "No deposit requests yet.",
+        emptyWithdrawal: "No withdrawal requests yet.",
+        emptyInvestment: "No investment package requests yet.",
+        emptyReferral: "No referral requests yet."
+      },
+      am: {
+        adminTitle: "EthioInvest Admin", adminSub: "Cloudflare Worker • Logout እስከምትል ድረስ እንደገባ ይቆያል",
+        syncBtn: "↻ አድስ", logoutBtn: "Logout", gateTitle: "አስተዳዳሪ መግቢያ (Admin Access)",
+        pinLabel: "የአድሚን ፒን (Default: 1234)", openPanelBtn: "አድሚን ፓነል ክፈት",
+        announceHeader: "ለተጠቃሚዎች ማስታወቂያ ላክ", postBtn: "ላክ",
+        addBtn: "+ ሂሳብ ጨምር", deductBtn: "- ሂሳብ ቀንስ", deleteUserBtn: "ተጠቃሚ አጥፋ",
+        reviewTitle: "ሙሉ የእንቅስቃሴ መረጃ", closeBtn: "ዝጋ",
+        emptyUser: "እስካሁን የተመዘገበ ተጠቃሚ የለም።",
+        emptyDeposit: "እስካሁን የተቀማጭ ገንዘብ (Deposit) ጥያቄ የለም።",
+        emptyWithdrawal: "እስካሁን የገንዘብ ማውጫ (Withdrawal) ጥያቄ የለም።",
+        emptyInvestment: "እስካሁን የኢንቨስትመንት ፓኬጅ ጥያቄ የለም።",
+        emptyReferral: "እስካሁን የሪፈራል ጥያቄ የለም።"
+      }
     };
 
     function loadCachedState() {
@@ -303,34 +363,81 @@
       } catch (_) {}
     }
 
+    function applyBalanceToUserStorage(phone, newBalance) {
+      const cleanBal = Math.max(0, Number(newBalance || 0));
+      try {
+        const sessRaw = localStorage.getItem(USER_SESSION_KEY);
+        if (sessRaw) {
+          const sess = JSON.parse(sessRaw);
+          if (sess && String(sess.phone) === String(phone)) {
+            sess.userRecord = {
+              ...(sess.userRecord || { phone, fullName: sess.fullName || "" }),
+              balance: cleanBal
+            };
+            localStorage.setItem(USER_SESSION_KEY, JSON.stringify(sess));
+          }
+        }
+      } catch (_) {}
+    }
+
+    function syncActivityStatusToUserStorage(phone, storageKey, actIndex, title, time, nextStatus, section) {
+      const txType = nextStatus === "approved" ? (section === "deposit" ? "plus" : "minus") : nextStatus;
+      try {
+        const keyToUse = storageKey || ("ethioinvest_activities_" + phone);
+        const raw = localStorage.getItem(keyToUse);
+        const arr = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(arr)) {
+          let updated = false;
+          if (typeof actIndex === "number" && arr[actIndex]) {
+            arr[actIndex].status = nextStatus;
+            arr[actIndex].type = txType;
+            updated = true;
+          }
+          if (!updated) {
+            arr.forEach(item => {
+              if ((title && item.title === title) || (time && item.time === time)) {
+                item.status = nextStatus;
+                item.type = txType;
+              }
+            });
+          }
+          localStorage.setItem(keyToUse, JSON.stringify(arr));
+        }
+      } catch (_) {}
+    }
+
     function collectBrowserUserData() {
       const mergedUsers = { ...(latestAdminState.users || {}) };
-      const deposits = [...((latestAdminState.requests && latestAdminState.requests.deposits) || [])];
-      const withdrawals = [...((latestAdminState.requests && latestAdminState.requests.withdrawals) || [])];
-      const packages = [...((latestAdminState.requests && latestAdminState.requests.packages) || [])];
+      const existingById = new Map();
+
+      ["deposits", "withdrawals", "referrals", "packages"].forEach(bucket => {
+        const arr = (latestAdminState.requests && latestAdminState.requests[bucket]) || [];
+        arr.forEach(item => {
+          if (item && item.id !== undefined) {
+            existingById.set(String(item.id), item);
+          }
+        });
+      });
+
+      const deposits = [];
+      const withdrawals = [];
+      const packages = [];
       const referrals = [...((latestAdminState.requests && latestAdminState.requests.referrals) || [])];
 
-      const existingIds = new Set([
-        ...deposits.map(x => String(x.id)),
-        ...withdrawals.map(x => String(x.id)),
-        ...packages.map(x => String(x.id)),
-        ...referrals.map(x => String(x.id))
-      ]);
-
       try {
-        const sessionRaw = localStorage.getItem("ethioinvest_active_session_v1");
-        if (sessionRaw) {
-          const sess = JSON.parse(sessionRaw);
+        const sessRaw = localStorage.getItem(USER_SESSION_KEY);
+        if (sessRaw) {
+          const sess = JSON.parse(sessRaw);
           if (sess && sess.phone) {
+            const p = String(sess.phone).trim();
             const uRec = sess.userRecord || {};
-            mergedUsers[sess.phone] = {
-              ...(mergedUsers[sess.phone] || {}),
-              fullName: sess.fullName || uRec.fullName || localStorage.getItem("ethio_name_" + sess.phone) || "",
-              phone: sess.phone,
-              balance: Number(uRec.balance ?? mergedUsers[sess.phone]?.balance ?? 0),
-              invested: Number(uRec.invested ?? mergedUsers[sess.phone]?.invested ?? 0),
-              refBonus: Number(uRec.refBonus ?? mergedUsers[sess.phone]?.refBonus ?? 0),
-              history: uRec.history || mergedUsers[sess.phone]?.history || []
+            mergedUsers[p] = {
+              ...(mergedUsers[p] || {}),
+              fullName: sess.fullName || uRec.fullName || localStorage.getItem("ethio_name_" + p) || mergedUsers[p]?.fullName || "",
+              phone: p,
+              balance: Number(uRec.balance ?? mergedUsers[p]?.balance ?? 0),
+              invested: Number(uRec.invested ?? mergedUsers[p]?.invested ?? 0),
+              refBonus: Number(uRec.refBonus ?? mergedUsers[p]?.refBonus ?? 0)
             };
           }
         }
@@ -342,26 +449,25 @@
           if (!key) continue;
 
           if (key.startsWith("ethio_name_")) {
-            const phone = key.replace("ethio_name_", "");
+            const p = key.replace("ethio_name_", "").trim();
             const nameVal = localStorage.getItem(key) || "";
-            if (phone) {
-              mergedUsers[phone] = {
-                ...(mergedUsers[phone] || { phone, balance: 0, invested: 0, refBonus: 0, history: [] }),
-                fullName: mergedUsers[phone]?.fullName || nameVal
+            if (p) {
+              mergedUsers[p] = {
+                ...(mergedUsers[p] || { phone: p, balance: 0, invested: 0, refBonus: 0 }),
+                fullName: mergedUsers[p]?.fullName || nameVal
               };
             }
           }
 
           if (key.startsWith("ethioinvest_activities_")) {
-            const phone = key.replace("ethioinvest_activities_", "") || "guest";
-            if (!mergedUsers[phone]) {
-              mergedUsers[phone] = {
-                fullName: localStorage.getItem("ethio_name_" + phone) || "",
-                phone,
+            const p = key.replace("ethioinvest_activities_", "").trim() || "guest";
+            if (!mergedUsers[p]) {
+              mergedUsers[p] = {
+                fullName: localStorage.getItem("ethio_name_" + p) || "",
+                phone: p,
                 balance: 0,
                 invested: 0,
-                refBonus: 0,
-                history: []
+                refBonus: 0
               };
             }
 
@@ -372,38 +478,32 @@
                 const sec = String(act.section || "").toLowerCase();
                 const normSec = sec === "package" ? "investment" : sec;
                 const reqId = String(act.id || `${key}_${idx}_${act.time || ""}`);
-                if (existingIds.has(reqId)) return;
-                existingIds.add(reqId);
-
+                const prevItem = existingById.get(reqId);
                 const amt = Number(act.amount || 0);
+                const status = String(act.status || prevItem?.status || "pending").toLowerCase();
+
                 const baseItem = {
                   id: reqId,
-                  username: phone,
+                  username: p,
                   amount: amt,
-                  status: String(act.status || "pending").toLowerCase(),
-                  time: act.time || "",
+                  status,
+                  time: act.time || prevItem?.time || "",
                   _storageKey: key,
                   _actIndex: idx
                 };
 
                 if (normSec === "deposit") {
-                  deposits.unshift({
-                    ...baseItem,
-                    method: act.title || "Deposit"
-                  });
+                  deposits.push({ ...baseItem, method: act.title || prevItem?.method || "Deposit" });
                 } else if (normSec === "withdrawal") {
                   const fee = amt * 0.05;
-                  withdrawals.unshift({
+                  withdrawals.push({
                     ...baseItem,
-                    method: act.title || "Withdrawal",
+                    method: act.title || prevItem?.method || "Withdrawal",
                     fee,
                     netPay: Math.max(0, amt - fee)
                   });
                 } else if (normSec === "investment") {
-                  packages.unshift({
-                    ...baseItem,
-                    pkgName: act.title || "Investment Package"
-                  });
+                  packages.push({ ...baseItem, pkgName: act.title || prevItem?.pkgName || "Investment Package" });
                 }
               });
             }
@@ -418,47 +518,6 @@
       };
     }
 
-    async function apiRequest(path, options = {}) {
-      const res = await fetch(`${API_BASE}${path}`, {
-        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-        ...options
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `Request failed (${res.status})`);
-      }
-      return data;
-    }
-
-    const i18n = {
-      en: {
-        adminTitle: "EthioInvest Admin", adminSub: "Cloudflare Worker • Tap Tab to View Full Info",
-        syncBtn: "↻ Sync", gateTitle: "Admin Access", pinLabel: "Admin PIN / Passcode (Default: 1234)",
-        openPanelBtn: "Open Admin Dashboard", announceHeader: "Post Announcement to Users",
-        postBtn: "Post", addBtn: "+ Add Balance", deductBtn: "- Deduct Balance",
-        deleteUserBtn: "Delete User",
-        reviewTitle: "Full Activity Details", closeBtn: "Close",
-        emptyUser: "No registered users yet.",
-        emptyDeposit: "No deposit requests yet.",
-        emptyWithdrawal: "No withdrawal requests yet.",
-        emptyInvestment: "No investment package requests yet.",
-        emptyReferral: "No referral requests yet."
-      },
-      am: {
-        adminTitle: "EthioInvest Admin", adminSub: "Cloudflare Worker • ሙሉ መረጃ ለማየት ክፍሉን ይንኩ",
-        syncBtn: "↻ አድስ", gateTitle: "አስተዳዳሪ መግቢያ (Admin Access)", pinLabel: "የአድሚን ፒን (Default: 1234)",
-        openPanelBtn: "አድሚን ፓነል ክፈት", announceHeader: "ለተጠቃሚዎች ማስታወቂያ ላክ",
-        postBtn: "ላክ", addBtn: "+ ሂሳብ ጨምር", deductBtn: "- ሂሳብ ቀንስ",
-        deleteUserBtn: "ተጠቃሚ አጥፋ",
-        reviewTitle: "ሙሉ የእንቅስቃሴ መረጃ", closeBtn: "ዝጋ",
-        emptyUser: "እስካሁን የተመዘገበ ተጠቃሚ የለም።",
-        emptyDeposit: "እስካሁን የተቀማጭ ገንዘብ (Deposit) ጥያቄ የለም።",
-        emptyWithdrawal: "እስካሁን የገንዘብ ማውጫ (Withdrawal) ጥያቄ የለም።",
-        emptyInvestment: "እስካሁን የኢንቨስትመንት ፓኬጅ ጥያቄ የለም።",
-        emptyReferral: "እስካሁን የሪፈራል ጥያቄ የለም።"
-      }
-    };
-
     function setAdminLanguage(lang) {
       adminLang = lang;
       document.documentElement.lang = lang;
@@ -471,19 +530,32 @@
       if (document.getElementById("admin-panel").style.display === "block") renderAdminState(latestAdminState);
     }
 
+    function showUnlockedAdminUI() {
+      document.getElementById("admin-gate").style.display = "none";
+      document.getElementById("admin-panel").style.display = "block";
+      document.getElementById("adminLogoutBtn").style.display = "inline-block";
+      syncAllData();
+    }
+
     function unlockAdmin() {
       const pin = document.getElementById("adminPassInput").value.trim();
       if (pin !== ADMIN_PIN) {
         alert("Incorrect Admin PIN! Default PIN is 1234");
         return;
       }
-      sessionStorage.setItem("ethio_admin_unlocked", "true");
-      document.getElementById("admin-gate").style.display = "none";
-      document.getElementById("admin-panel").style.display = "block";
-      syncAllData();
+      localStorage.setItem(ADMIN_SESSION_KEY, "true");
+      showUnlockedAdminUI();
     }
 
-    async function postAnnouncement() {
+    function logoutAdmin() {
+      localStorage.removeItem(ADMIN_SESSION_KEY);
+      document.getElementById("admin-panel").style.display = "none";
+      document.getElementById("adminLogoutBtn").style.display = "none";
+      document.getElementById("admin-gate").style.display = "block";
+      document.getElementById("adminPassInput").value = "";
+    }
+
+    function postAnnouncement() {
       const input = document.getElementById("announceInput");
       const msg = input.value.trim();
       if (!msg) return;
@@ -493,12 +565,6 @@
         time: new Date().toLocaleString()
       });
       saveCachedState(latestAdminState);
-      try {
-        await apiRequest("/api/admin/announcements", {
-          method: "POST",
-          body: JSON.stringify({ message: msg })
-        });
-      } catch (_) {}
       input.value = "";
       renderAdminState(latestAdminState);
       alert(adminLang === "am" ? "ማስታወቂያው ተልኳል!" : "Announcement posted!");
@@ -527,8 +593,8 @@
         const subEl = document.getElementById("adminSubText");
         if (subEl) {
           subEl.innerText = healthRes && healthRes.ok
-            ? "Cloudflare Worker Connected • Tap Tab to View Full Info"
-            : "Cloudflare Worker • Tap Tab to View Full Info";
+            ? "Cloudflare Worker Connected • Stays Logged In Until Logout"
+            : "Cloudflare Worker • Stays Logged In Until Logout";
         }
         latestAdminState = collectBrowserUserData();
         saveCachedState(latestAdminState);
@@ -549,6 +615,40 @@
       renderActiveSection(st);
     }
 
+    function buildHourlyTableHtml(rows, kindLabel) {
+      if (!rows.length) {
+        return `<div class="empty-msg">No ${kindLabel} records in table yet.</div>`;
+      }
+      return `
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Type</th>
+                <th>Details</th>
+                <th>Amount</th>
+                <th>Hourly Time</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => `
+                <tr>
+                  <td><strong>${r.username}</strong></td>
+                  <td>${r.kindLabel}</td>
+                  <td>${r.detail}</td>
+                  <td style="color:#4ade80;font-weight:700;">${r.amountPrefix}${Number(r.amount || 0).toFixed(2)} ETB</td>
+                  <td>${r.time || "-"}</td>
+                  <td>${renderBadge(r.status)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
     function renderActiveSection(st) {
       const users = st.users || {};
       const reqs = st.requests || {};
@@ -556,48 +656,59 @@
       const contentEl = document.getElementById("activeSectionContent");
 
       if (activeAdminTab === "user") {
-        titleEl.innerText = "👤 User — Registered Users & Full Info";
+        titleEl.innerText = "👤 User — Registered Users & Hourly Activity Table";
         const usernames = Object.keys(users);
-        if (!usernames.length) {
-          contentEl.innerHTML = `<div class="empty-msg">${i18n[adminLang].emptyUser}</div>`;
-          return;
-        }
-        contentEl.innerHTML = usernames.map(u => {
-          const rec = users[u];
-          const safeId = encodeURIComponent(u);
-          return `
-            <div class="record-card">
-              <div class="record-top">
-                <span class="record-user">👤 User: ${rec.fullName ? `${rec.fullName} (${u})` : u}</span>
-                <span class="record-amount">${Number(rec.balance || 0).toFixed(2)} ETB</span>
-              </div>
-              <div class="record-details">
-                <div><strong>Full Name:</strong> ${rec.fullName || "-"}</div>
-                <div><strong>Phone / Username:</strong> ${rec.phone || u}</div>
-                <div><strong>Balance:</strong> ${Number(rec.balance || 0).toFixed(2)} ETB</div>
-                <div><strong>Invested:</strong> ${Number(rec.invested || 0).toFixed(2)} ETB</div>
-                <div><strong>Referral Bonus:</strong> ${Number(rec.refBonus || 0).toFixed(2)} ETB</div>
-              </div>
-              <div class="adjust-row">
-                <input type="number" id="adj-amt-${safeId}" placeholder="Amount (ETB)" />
-                <button class="btn-green" onclick="adjustUserBalance('${u}', '${safeId}', 'add')">${i18n[adminLang].addBtn}</button>
-                <button class="btn-red" onclick="adjustUserBalance('${u}', '${safeId}', 'sub')">${i18n[adminLang].deductBtn}</button>
-                <button class="btn-dark-del" onclick="deleteRegisteredUser('${u}')">${i18n[adminLang].deleteUserBtn}</button>
-              </div>
-            </div>
-          `;
-        }).join("");
+        const allUserRows = [
+          ...(reqs.deposits || []).map(d => ({ ...d, kindLabel: "Deposit", detail: d.method || "-", amountPrefix: "+" })),
+          ...(reqs.withdrawals || []).map(w => ({ ...w, kindLabel: "Withdrawal", detail: `${w.method || "-"} (Net ${Number(w.netPay || 0).toFixed(2)})`, amountPrefix: "-" })),
+          ...(reqs.packages || []).map(p => ({ ...p, kindLabel: "Investment", detail: p.pkgName || "-", amountPrefix: "-" })),
+          ...(reqs.referrals || []).map(r => ({ ...r, kindLabel: "Referral", detail: "Referral Bonus", amountPrefix: "+" }))
+        ];
+
+        const usersCardsHtml = !usernames.length
+          ? `<div class="empty-msg">${i18n[adminLang].emptyUser}</div>`
+          : usernames.map(u => {
+              const rec = users[u];
+              const safeId = encodeURIComponent(u);
+              return `
+                <div class="record-card">
+                  <div class="record-top">
+                    <span class="record-user">👤 User: ${rec.fullName ? `${rec.fullName} (${u})` : u}</span>
+                    <span class="record-amount">${Number(rec.balance || 0).toFixed(2)} ETB</span>
+                  </div>
+                  <div class="record-details">
+                    <div><strong>Full Name:</strong> ${rec.fullName || "-"}</div>
+                    <div><strong>Phone:</strong> ${rec.phone || u}</div>
+                    <div><strong>Balance:</strong> ${Number(rec.balance || 0).toFixed(2)} ETB</div>
+                    <div><strong>Invested:</strong> ${Number(rec.invested || 0).toFixed(2)} ETB</div>
+                    <div><strong>Referral Bonus:</strong> ${Number(rec.refBonus || 0).toFixed(2)} ETB</div>
+                  </div>
+                  <div class="adjust-row">
+                    <input type="number" id="adj-amt-${safeId}" placeholder="Amount (ETB)" />
+                    <button class="btn-green" onclick="adjustUserBalance('${u}', '${safeId}', 'add')">${i18n[adminLang].addBtn}</button>
+                    <button class="btn-red" onclick="adjustUserBalance('${u}', '${safeId}', 'sub')">${i18n[adminLang].deductBtn}</button>
+                    <button class="btn-dark-del" onclick="deleteRegisteredUser('${u}')">${i18n[adminLang].deleteUserBtn}</button>
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+        contentEl.innerHTML = usersCardsHtml + buildHourlyTableHtml(allUserRows, "user activity");
         return;
       }
 
       if (activeAdminTab === "deposit") {
-        titleEl.innerText = "💳 Deposit — User Submissions & Full Info";
+        titleEl.innerText = "💳 Deposit — Hourly Table & Actions";
         const list = reqs.deposits || [];
+        const tableHtml = buildHourlyTableHtml(
+          list.map(d => ({ ...d, kindLabel: "Deposit", detail: d.method || "-", amountPrefix: "+" })),
+          "deposit"
+        );
         if (!list.length) {
-          contentEl.innerHTML = `<div class="empty-msg">${i18n[adminLang].emptyDeposit}</div>`;
+          contentEl.innerHTML = tableHtml + `<div class="empty-msg">${i18n[adminLang].emptyDeposit}</div>`;
           return;
         }
-        contentEl.innerHTML = list.map(d => `
+        contentEl.innerHTML = tableHtml + list.map(d => `
           <div class="record-card">
             <div class="record-top">
               <span class="record-user">👤 ${d.username}</span>
@@ -608,7 +719,7 @@
               <div><strong>Amount:</strong> ${Number(d.amount || 0).toFixed(2)} ETB</div>
               <div><strong>Time:</strong> ${d.time || "-"}</div>
             </div>
-            <div class="action-btns-grid four-cols">
+            <div class="action-btns-grid">
               <button class="btn-green" onclick="decideActivity('deposit', '${d.id}', 'approve')">Approve</button>
               <button class="btn-red" onclick="decideActivity('deposit', '${d.id}', 'reject')">Reject</button>
               <button class="btn-amber" onclick="reviewActivity('deposit', '${d.id}')">Review</button>
@@ -620,13 +731,17 @@
       }
 
       if (activeAdminTab === "withdrawal") {
-        titleEl.innerText = "💸 Withdrawal — User Requests & Full Info";
+        titleEl.innerText = "💸 Withdrawal — Hourly Table & Actions";
         const list = reqs.withdrawals || [];
+        const tableHtml = buildHourlyTableHtml(
+          list.map(w => ({ ...w, kindLabel: "Withdrawal", detail: `${w.method || "-"} (Net ${Number(w.netPay || 0).toFixed(2)})`, amountPrefix: "-" })),
+          "withdrawal"
+        );
         if (!list.length) {
-          contentEl.innerHTML = `<div class="empty-msg">${i18n[adminLang].emptyWithdrawal}</div>`;
+          contentEl.innerHTML = tableHtml + `<div class="empty-msg">${i18n[adminLang].emptyWithdrawal}</div>`;
           return;
         }
-        contentEl.innerHTML = list.map(w => `
+        contentEl.innerHTML = tableHtml + list.map(w => `
           <div class="record-card">
             <div class="record-top">
               <span class="record-user">👤 ${w.username}</span>
@@ -639,7 +754,7 @@
               <div><strong>Net Pay:</strong> ${Number(w.netPay || 0).toFixed(2)} ETB</div>
               <div><strong>Time:</strong> ${w.time || "-"}</div>
             </div>
-            <div class="action-btns-grid four-cols">
+            <div class="action-btns-grid">
               <button class="btn-green" onclick="decideActivity('withdrawal', '${w.id}', 'approve')">Approve</button>
               <button class="btn-red" onclick="decideActivity('withdrawal', '${w.id}', 'reject')">Reject</button>
               <button class="btn-amber" onclick="reviewActivity('withdrawal', '${w.id}')">Review</button>
@@ -651,13 +766,17 @@
       }
 
       if (activeAdminTab === "investment") {
-        titleEl.innerText = "📦 Investment — Package Requests & Full Info";
+        titleEl.innerText = "📦 Investment — Hourly Table & Actions";
         const list = reqs.packages || [];
+        const tableHtml = buildHourlyTableHtml(
+          list.map(p => ({ ...p, kindLabel: "Investment", detail: p.pkgName || "-", amountPrefix: "-" })),
+          "investment"
+        );
         if (!list.length) {
-          contentEl.innerHTML = `<div class="empty-msg">${i18n[adminLang].emptyInvestment}</div>`;
+          contentEl.innerHTML = tableHtml + `<div class="empty-msg">${i18n[adminLang].emptyInvestment}</div>`;
           return;
         }
-        contentEl.innerHTML = list.map(p => `
+        contentEl.innerHTML = tableHtml + list.map(p => `
           <div class="record-card">
             <div class="record-top">
               <span class="record-user">👤 ${p.username}</span>
@@ -668,7 +787,7 @@
               <div><strong>Invested Amount:</strong> ${Number(p.amount || 0).toFixed(2)} ETB</div>
               <div><strong>Time:</strong> ${p.time || "-"}</div>
             </div>
-            <div class="action-btns-grid four-cols">
+            <div class="action-btns-grid">
               <button class="btn-green" onclick="decideActivity('package', '${p.id}', 'approve')">Approve</button>
               <button class="btn-red" onclick="decideActivity('package', '${p.id}', 'reject')">Reject</button>
               <button class="btn-amber" onclick="reviewActivity('package', '${p.id}')">Review</button>
@@ -680,13 +799,17 @@
       }
 
       if (activeAdminTab === "referral") {
-        titleEl.innerText = "👥 Referral — Referral Requests & Full Info";
+        titleEl.innerText = "👥 Referral — Hourly Table & Actions";
         const list = reqs.referrals || [];
+        const tableHtml = buildHourlyTableHtml(
+          list.map(r => ({ ...r, kindLabel: "Referral", detail: "Referral Bonus", amountPrefix: "+" })),
+          "referral"
+        );
         if (!list.length) {
-          contentEl.innerHTML = `<div class="empty-msg">${i18n[adminLang].emptyReferral}</div>`;
+          contentEl.innerHTML = tableHtml + `<div class="empty-msg">${i18n[adminLang].emptyReferral}</div>`;
           return;
         }
-        contentEl.innerHTML = list.map(r => `
+        contentEl.innerHTML = tableHtml + list.map(r => `
           <div class="record-card">
             <div class="record-top">
               <span class="record-user">👤 ${r.username}</span>
@@ -696,7 +819,7 @@
               <div><strong>Bonus Amount:</strong> +${Number(r.amount || 100).toFixed(2)} ETB</div>
               <div><strong>Time:</strong> ${r.time || "-"}</div>
             </div>
-            <div class="action-btns-grid four-cols">
+            <div class="action-btns-grid">
               <button class="btn-green" onclick="decideActivity('referral', '${r.id}', 'approve')">Approve</button>
               <button class="btn-red" onclick="decideActivity('referral', '${r.id}', 'reject')">Reject</button>
               <button class="btn-amber" onclick="reviewActivity('referral', '${r.id}')">Review</button>
@@ -740,18 +863,47 @@
       const list = getListByKind(kind).map(item => {
         if (String(item.id) !== String(id)) return item;
         const prevStatus = item.status || "pending";
-        if (nextStatus === "approved" && prevStatus !== "approved" && latestAdminState.users[item.username]) {
-          const uRec = latestAdminState.users[item.username];
-          const amt = Number(item.amount || 0);
-          if (kind === "deposit" || kind === "referral") {
-            uRec.balance = Number(uRec.balance || 0) + amt;
-          } else if (kind === "withdrawal" || kind === "package") {
-            uRec.balance = Math.max(0, Number(uRec.balance || 0) - amt);
-            if (kind === "package") uRec.invested = Number(uRec.invested || 0) + amt;
-          }
+        const amt = Number(item.amount || 0);
+
+        if (!latestAdminState.users[item.username]) {
+          latestAdminState.users[item.username] = {
+            fullName: localStorage.getItem("ethio_name_" + item.username) || "",
+            phone: item.username,
+            balance: 0,
+            invested: 0,
+            refBonus: 0
+          };
         }
+        const uRec = latestAdminState.users[item.username];
+
+        if (nextStatus === "approved" && prevStatus !== "approved") {
+          if (kind === "deposit") {
+            uRec.balance = Number(uRec.balance || 0) + amt;
+          } else if (kind === "referral") {
+            uRec.balance = Number(uRec.balance || 0) + amt;
+            uRec.refBonus = Number(uRec.refBonus || 0) + amt;
+          } else if (kind === "withdrawal") {
+            uRec.balance = Math.max(0, Number(uRec.balance || 0) - amt);
+          } else if (kind === "package") {
+            uRec.balance = Math.max(0, Number(uRec.balance || 0) - amt);
+            uRec.invested = Number(uRec.invested || 0) + amt;
+          }
+          applyBalanceToUserStorage(item.username, uRec.balance);
+        }
+
+        syncActivityStatusToUserStorage(
+          item.username,
+          item._storageKey,
+          item._actIndex,
+          item.method || item.pkgName,
+          item.time,
+          nextStatus,
+          kind
+        );
+
         return { ...item, status: nextStatus };
       });
+
       setListByKind(kind, list);
       renderAdminState(latestAdminState);
     }
@@ -765,7 +917,9 @@
       }
       if (latestAdminState.users[username]) {
         const cur = Number(latestAdminState.users[username].balance || 0);
-        latestAdminState.users[username].balance = mode === "add" ? cur + val : Math.max(0, cur - val);
+        const updated = mode === "add" ? cur + val : Math.max(0, cur - val);
+        latestAdminState.users[username].balance = updated;
+        applyBalanceToUserStorage(username, updated);
         saveCachedState(latestAdminState);
         renderAdminState(latestAdminState);
       }
@@ -799,10 +953,9 @@
       if (document.getElementById("admin-panel").style.display === "block") syncAllData();
     }, 3000);
 
-    if (sessionStorage.getItem("ethio_admin_unlocked") === "true") {
-      document.getElementById("admin-gate").style.display = "none";
-      document.getElementById("admin-panel").style.display = "block";
-      syncAllData();
+    if (localStorage.getItem(ADMIN_SESSION_KEY) === "true" || sessionStorage.getItem("ethio_admin_unlocked") === "true") {
+      localStorage.setItem(ADMIN_SESSION_KEY, "true");
+      showUnlockedAdminUI();
     }
   </script>
 </body>
