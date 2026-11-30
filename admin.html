@@ -484,7 +484,7 @@
                 const reqId = String(act.id || `${key}_${idx}_${act.time || ""}`);
                 const prevItem = existingById.get(reqId);
                 const amt = Number(act.amount || 0);
-                const status = String(act.status || prevItem?.status || "pending").toLowerCase();
+                const status = String(prevItem?.status || act.status || "pending").toLowerCase();
                 const userReceipt = receiptsMap[p] || receiptsMap["guest"] || null;
 
                 const baseItem = {
@@ -610,9 +610,9 @@
       }
       return `
         <div class="table-action-group">
-          <button type="button" class="btn-green" onclick="decideActivity('${kind}', '${item.id}', 'approve')">Approve</button>
-          <button type="button" class="btn-red" onclick="decideActivity('${kind}', '${item.id}', 'reject')">Reject</button>
-          <button type="button" class="btn-amber" onclick="reviewActivity('${kind}', '${item.id}')">Review</button>
+          <button type="button" class="btn-green" onclick="decideActivity('${kind}', '${item.id}', 'approve', '${item.username}')">Approve</button>
+          <button type="button" class="btn-red" onclick="decideActivity('${kind}', '${item.id}', 'reject', '${item.username}')">Reject</button>
+          <button type="button" class="btn-amber" onclick="reviewActivity('${kind}', '${item.id}', '${item.username}')">Review</button>
         </div>
       `;
     }
@@ -634,7 +634,7 @@
         const pickCurrent =
           (curSt === "pending" && prevSt !== "pending")
             ? r
-            : (curSt === prevSt ? r : prev);
+            : (curSt === "pending" && prevSt === "pending" ? r : (curSt !== "pending" ? r : prev));
 
         byPhone.set(phoneKey, {
           ...prev,
@@ -837,26 +837,38 @@
       renderAdminState(latestAdminState);
     }
 
-    function decideActivity(kind, id, action) {
+    function decideActivity(kind, id, action, targetPhoneArg = "") {
       const nextStatus = action === "approve" ? "approved" : "rejected";
-      const list = getListByKind(kind).map(item => {
-        if (String(item.id) !== String(id)) return item;
+      const list = getListByKind(kind);
+
+      let matched = list.some(item =>
+        String(item.id) === String(id) ||
+        (targetPhoneArg && String(item.username) === String(targetPhoneArg) && String(item.status || "pending").toLowerCase() === "pending")
+      );
+
+      const updatedList = list.map((item, idx) => {
+        const isTarget =
+          String(item.id) === String(id) ||
+          (!matched && idx === list.length - 1 && targetPhoneArg && String(item.username) === String(targetPhoneArg));
+        if (!isTarget) return item;
+
         const prevStatus = String(item.status || "pending").toLowerCase();
         if (prevStatus === "approved" || prevStatus === "rejected") {
           return { ...item, status: prevStatus };
         }
 
+        const phone = item.username || targetPhoneArg || "guest";
         const amt = Number(item.amount || 0);
-        if (!latestAdminState.users[item.username]) {
-          latestAdminState.users[item.username] = {
-            fullName: localStorage.getItem("ethio_name_" + item.username) || item.username,
-            phone: item.username,
+        if (!latestAdminState.users[phone]) {
+          latestAdminState.users[phone] = {
+            fullName: localStorage.getItem("ethio_name_" + phone) || phone,
+            phone,
             balance: 0,
             invested: 0,
             refBonus: 0
           };
         }
-        const uRec = latestAdminState.users[item.username];
+        const uRec = latestAdminState.users[phone];
 
         if (nextStatus === "approved") {
           if (kind === "deposit") {
@@ -870,11 +882,11 @@
             uRec.balance = Math.max(0, Number(uRec.balance || 0) - amt);
             uRec.invested = Number(uRec.invested || 0) + amt;
           }
-          applyBalanceToUserStorage(item.username, uRec.balance);
+          applyBalanceToUserStorage(phone, uRec.balance);
         }
 
         syncActivityStatusToUserStorage(
-          item.username,
+          phone,
           item._storageKey,
           item._actIndex,
           item.method || item.pkgName,
@@ -886,11 +898,11 @@
         return { ...item, status: nextStatus };
       });
 
-      setListByKind(kind, list);
+      setListByKind(kind, updatedList);
       renderAdminState(latestAdminState);
     }
 
-    function reviewActivity(kind, id) {
+    function reviewActivity(kind, id, targetPhoneArg = "") {
       const reqs = latestAdminState.requests || {};
       const pool = [
         ...(reqs.deposits || []).map(x => ({ ...x, _k: "deposit" })),
@@ -898,12 +910,15 @@
         ...(reqs.packages || []).map(x => ({ ...x, _k: "package" })),
         ...(reqs.referrals || []).map(x => ({ ...x, _k: "referral" }))
       ];
-      const item = pool.find(x => String(x.id) === String(id) && (!kind || x._k === kind)) || pool.find(x => String(x.id) === String(id));
+      const item =
+        pool.find(x => String(x.id) === String(id) && (!kind || x._k === kind)) ||
+        pool.find(x => String(x.id) === String(id)) ||
+        pool.find(x => targetPhoneArg && String(x.username) === String(targetPhoneArg));
       if (!item) return;
 
       const curStatus = String(item.status || "pending").toLowerCase();
       if (curStatus === "pending") {
-        const list = getListByKind(item._k).map(x => String(x.id) === String(id) ? { ...x, status: "reviewed" } : x);
+        const list = getListByKind(item._k).map(x => String(x.id) === String(item.id) ? { ...x, status: "reviewed" } : x);
         setListByKind(item._k, list);
         renderAdminState(latestAdminState);
       }
