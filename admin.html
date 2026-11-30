@@ -6,7 +6,7 @@
   <title>EthioInvest - Admin Control Panel</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: #090d16; color: #f8fafc; padding: 14px; max-width: 900px; margin: 0 auto; min-height: 100vh; }
+    body { background-color: #090d16; color: #f8fafc; padding: 14px; max-width: 960px; margin: 0 auto; min-height: 100vh; }
 
     .admin-header {
       display: flex; justify-content: space-between; align-items: center;
@@ -148,11 +148,15 @@
       white-space: nowrap;
     }
 
+    .amt-pending-yellow { color: #facc15; font-weight: 800; }
+    .amt-approved-green { color: #4ade80; font-weight: 800; }
+    .amt-rejected-red { color: #f87171; font-weight: 800; }
+
     .status-pill { padding: 3px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; display: inline-block; white-space: nowrap; }
-    .status-pending { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .status-pending { background: rgba(250, 204, 21, 0.18); color: #facc15; }
     .status-reviewed { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
     .status-approved { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
-    .status-rejected { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .status-rejected { background: rgba(239, 68, 68, 0.22); color: #f87171; }
 
     #review-modal {
       display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85);
@@ -294,6 +298,14 @@
       }
     };
 
+    function getCurrentColumnLabelForTab(tabName) {
+      if (tabName === "deposit") return "Current Deposit";
+      if (tabName === "withdrawal") return "Current Withdrawal";
+      if (tabName === "investment") return "Current Investment";
+      if (tabName === "referral") return "Current Referral";
+      return "Current Activity";
+    }
+
     function loadDeletedUsersSet() {
       try {
         const raw = localStorage.getItem(DELETED_USERS_KEY);
@@ -423,7 +435,7 @@
               const uRec = sess.userRecord || {};
               mergedUsers[p] = {
                 ...(mergedUsers[p] || {}),
-                fullName: sess.fullName || uRec.fullName || localStorage.getItem("ethio_name_" + p) || mergedUsers[p]?.fullName || "",
+                fullName: sess.fullName || uRec.fullName || localStorage.getItem("ethio_name_" + p) || mergedUsers[p]?.fullName || p,
                 phone: p,
                 balance: Number(uRec.balance ?? mergedUsers[p]?.balance ?? 0),
                 invested: Number(uRec.invested ?? mergedUsers[p]?.invested ?? 0),
@@ -442,7 +454,7 @@
           if (key.startsWith("ethio_name_")) {
             const p = key.replace("ethio_name_", "").trim();
             if (!p || deletedUsersSet.has(p)) continue;
-            const nameVal = localStorage.getItem(key) || "";
+            const nameVal = localStorage.getItem(key) || p;
             mergedUsers[p] = {
               ...(mergedUsers[p] || { phone: p, balance: 0, invested: 0, refBonus: 0 }),
               fullName: mergedUsers[p]?.fullName || nameVal
@@ -455,7 +467,7 @@
 
             if (!mergedUsers[p]) {
               mergedUsers[p] = {
-                fullName: localStorage.getItem("ethio_name_" + p) || "",
+                fullName: localStorage.getItem("ethio_name_" + p) || p,
                 phone: p,
                 balance: 0,
                 invested: 0,
@@ -478,7 +490,7 @@
                 const baseItem = {
                   id: reqId,
                   username: p,
-                  fullName: mergedUsers[p]?.fullName || "",
+                  fullName: mergedUsers[p]?.fullName || p,
                   amount: amt,
                   status,
                   time: act.time || prevItem?.time || "",
@@ -575,16 +587,97 @@
       renderActiveSection(latestAdminState);
     }
 
-    function renderBadge(status) {
-      const st = String(status || "pending").toLowerCase();
-      const cls = st === "approved"
-        ? "status-approved"
-        : st === "rejected"
-          ? "status-rejected"
-          : st === "reviewed"
-            ? "status-reviewed"
-            : "status-pending";
-      return `<span class="status-pill ${cls}">${st}</span>`;
+    function renderAmountWithStatusStyle(kindKey, item) {
+      const st = String(item.status || "pending").toLowerCase();
+      const amt = Number(item.amount || 0).toFixed(2);
+      if (st === "rejected") {
+        return `<span class="amt-rejected-red">✕ Rejected</span>`;
+      }
+      if (st === "approved") {
+        const sign = (kindKey === "deposit" || kindKey === "referral") ? "+" : "-";
+        return `<span class="amt-approved-green">${sign}${amt} ETB</span>`;
+      }
+      return `<span class="amt-pending-yellow">${amt} ETB (Pending)</span>`;
+    }
+
+    function renderTableActionControls(kind, item) {
+      const st = String(item.status || "pending").toLowerCase();
+      if (st === "approved") {
+        return `<span class="status-pill status-approved">APPROVED</span>`;
+      }
+      if (st === "rejected") {
+        return `<span class="status-pill status-rejected">✕ REJECTED</span>`;
+      }
+      return `
+        <div class="table-action-group">
+          <button type="button" class="btn-green" onclick="decideActivity('${kind}', '${item.id}', 'approve')">Approve</button>
+          <button type="button" class="btn-red" onclick="decideActivity('${kind}', '${item.id}', 'reject')">Reject</button>
+          <button type="button" class="btn-amber" onclick="reviewActivity('${kind}', '${item.id}')">Review</button>
+        </div>
+      `;
+    }
+
+    function collapseRowsOnePerUser(rows) {
+      const byPhone = new Map();
+      rows.forEach(r => {
+        const phoneKey = String(r.username || "guest").trim();
+        if (!byPhone.has(phoneKey)) {
+          byPhone.set(phoneKey, r);
+        } else {
+          const prev = byPhone.get(phoneKey);
+          byPhone.set(phoneKey, {
+            ...prev,
+            ...r,
+            detail: r.detail || prev.detail,
+            time: r.time || prev.time,
+            amount: r.amount || prev.amount,
+            status: r.status || prev.status
+          });
+        }
+      });
+      return Array.from(byPhone.values());
+    }
+
+    function buildHourlyTableHtml(rows, usersMap, emptyText, includeDeleteCol = false, dynamicColTitle = "Current Activity") {
+      const collapsed = collapseRowsOnePerUser(rows);
+      if (!collapsed.length) {
+        return `<div class="empty-msg">${emptyText}</div>`;
+      }
+      return `
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Full Name</th>
+                <th>Phone Number</th>
+                <th>${dynamicColTitle}</th>
+                <th>Total Balance</th>
+                <th>Hourly Time</th>
+                <th>Status & Action</th>
+                ${includeDeleteCol ? `<th>Delete</th>` : ``}
+              </tr>
+            </thead>
+            <tbody>
+              ${collapsed.map(r => {
+                const uRec = (usersMap && usersMap[r.username]) || {};
+                const fullName = uRec.fullName || r.fullName || r.username;
+                const totalBal = Number(uRec.balance || 0).toFixed(2);
+                return `
+                  <tr>
+                    <td><strong>${fullName}</strong></td>
+                    <td>${r.username}</td>
+                    <td>${r.detail} • ${renderAmountWithStatusStyle(r.kindKey, r)}</td>
+                    <td style="color:#38bdf8;font-weight:800;">${totalBal} ETB</td>
+                    <td>${r.time || "-"}</td>
+                    <td>${renderTableActionControls(r.kindKey, r)}</td>
+                    ${includeDeleteCol ? `<td><button type="button" class="btn-dark-del" onclick="deleteRegisteredUser('${r.username}')">${i18n[adminLang].deleteUserBtn}</button></td>` : ``}
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
 
     async function syncAllData() {
@@ -617,114 +710,50 @@
       renderActiveSection(st);
     }
 
-    function renderTableActionControls(kind, item) {
-      const st = String(item.status || "pending").toLowerCase();
-      if (st === "approved" || st === "rejected") {
-        return renderBadge(st);
-      }
-      return `
-        <div class="table-action-group">
-          <button type="button" class="btn-green" onclick="decideActivity('${kind}', '${item.id}', 'approve')">Approve</button>
-          <button type="button" class="btn-red" onclick="decideActivity('${kind}', '${item.id}', 'reject')">Reject</button>
-          <button type="button" class="btn-amber" onclick="reviewActivity('${kind}', '${item.id}')">Review</button>
-        </div>
-      `;
-    }
-
-    function buildHourlyTableHtml(rows, emptyText, includeDeleteCol = false) {
-      if (!rows.length) {
-        return `<div class="empty-msg">${emptyText}</div>`;
-      }
-      return `
-        <div class="table-wrap">
-          <table class="ledger-table">
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Type</th>
-                <th>Details</th>
-                <th>Amount</th>
-                <th>Hourly Time</th>
-                <th>Status & Action</th>
-                ${includeDeleteCol ? `<th>Delete</th>` : ``}
-              </tr>
-            </thead>
-            <tbody>
-              ${rows.map(r => `
-                <tr>
-                  <td><strong>${r.username}</strong></td>
-                  <td>${r.kindLabel}</td>
-                  <td>${r.detail}</td>
-                  <td style="color:#4ade80;font-weight:700;">${r.amountPrefix}${Number(r.amount || 0).toFixed(2)} ETB</td>
-                  <td>${r.time || "-"}</td>
-                  <td>${renderTableActionControls(r.kindKey, r)}</td>
-                  ${includeDeleteCol ? `<td><button type="button" class="btn-dark-del" onclick="deleteRegisteredUser('${r.username}')">${i18n[adminLang].deleteUserBtn}</button></td>` : ``}
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        </div>
-      `;
-    }
-
     function renderActiveSection(st) {
+      const users = st.users || {};
       const reqs = st.requests || {};
       const titleEl = document.getElementById("activeSectionTitle");
       const contentEl = document.getElementById("activeSectionContent");
+      const colLabel = getCurrentColumnLabelForTab(activeAdminTab);
 
       if (activeAdminTab === "user") {
-        titleEl.innerText = "👤 User — Hourly Activity Table";
+        titleEl.innerText = "👤 User — Current Activity Table";
         const allUserRows = [
-          ...(reqs.deposits || []).map(d => ({ ...d, kindKey: "deposit", kindLabel: "Deposit", detail: d.method || "-", amountPrefix: "+" })),
-          ...(reqs.withdrawals || []).map(w => ({ ...w, kindKey: "withdrawal", kindLabel: "Withdrawal", detail: `${w.method || "-"} (Net ${Number(w.netPay || 0).toFixed(2)})`, amountPrefix: "-" })),
-          ...(reqs.packages || []).map(p => ({ ...p, kindKey: "package", kindLabel: "Investment", detail: p.pkgName || "-", amountPrefix: "-" })),
-          ...(reqs.referrals || []).map(r => ({ ...r, kindKey: "referral", kindLabel: "Referral", detail: "Referral Bonus", amountPrefix: "+" }))
+          ...(reqs.deposits || []).map(d => ({ ...d, kindKey: "deposit", detail: `Deposit (${d.method || "-"})` })),
+          ...(reqs.withdrawals || []).map(w => ({ ...w, kindKey: "withdrawal", detail: `Withdrawal (${w.method || "-"})` })),
+          ...(reqs.packages || []).map(p => ({ ...p, kindKey: "package", detail: `Investment (${p.pkgName || "-"})` })),
+          ...(reqs.referrals || []).map(r => ({ ...r, kindKey: "referral", detail: "Referral Bonus" }))
         ];
-        contentEl.innerHTML = buildHourlyTableHtml(allUserRows, i18n[adminLang].emptyUser, true);
+        contentEl.innerHTML = buildHourlyTableHtml(allUserRows, users, i18n[adminLang].emptyUser, true, colLabel);
         return;
       }
 
       if (activeAdminTab === "deposit") {
-        titleEl.innerText = "💳 Deposit — Hourly Table";
-        const list = reqs.deposits || [];
-        contentEl.innerHTML = buildHourlyTableHtml(
-          list.map(d => ({ ...d, kindKey: "deposit", kindLabel: "Deposit", detail: d.method || "-", amountPrefix: "+" })),
-          i18n[adminLang].emptyDeposit,
-          false
-        );
+        titleEl.innerText = "💳 Deposit — Current Deposit Table";
+        const list = (reqs.deposits || []).map(d => ({ ...d, kindKey: "deposit", detail: `Deposit (${d.method || "-"})` }));
+        contentEl.innerHTML = buildHourlyTableHtml(list, users, i18n[adminLang].emptyDeposit, false, colLabel);
         return;
       }
 
       if (activeAdminTab === "withdrawal") {
-        titleEl.innerText = "💸 Withdrawal — Hourly Table";
-        const list = reqs.withdrawals || [];
-        contentEl.innerHTML = buildHourlyTableHtml(
-          list.map(w => ({ ...w, kindKey: "withdrawal", kindLabel: "Withdrawal", detail: `${w.method || "-"} (Net ${Number(w.netPay || 0).toFixed(2)})`, amountPrefix: "-" })),
-          i18n[adminLang].emptyWithdrawal,
-          false
-        );
+        titleEl.innerText = "💸 Withdrawal — Current Withdrawal Table";
+        const list = (reqs.withdrawals || []).map(w => ({ ...w, kindKey: "withdrawal", detail: `Withdrawal (${w.method || "-"})` }));
+        contentEl.innerHTML = buildHourlyTableHtml(list, users, i18n[adminLang].emptyWithdrawal, false, colLabel);
         return;
       }
 
       if (activeAdminTab === "investment") {
-        titleEl.innerText = "📦 Investment — Hourly Table";
-        const list = reqs.packages || [];
-        contentEl.innerHTML = buildHourlyTableHtml(
-          list.map(p => ({ ...p, kindKey: "package", kindLabel: "Investment", detail: p.pkgName || "-", amountPrefix: "-" })),
-          i18n[adminLang].emptyInvestment,
-          false
-        );
+        titleEl.innerText = "📦 Investment — Current Investment Table";
+        const list = (reqs.packages || []).map(p => ({ ...p, kindKey: "package", detail: `Investment (${p.pkgName || "-"})` }));
+        contentEl.innerHTML = buildHourlyTableHtml(list, users, i18n[adminLang].emptyInvestment, false, colLabel);
         return;
       }
 
       if (activeAdminTab === "referral") {
-        titleEl.innerText = "👥 Referral — Hourly Table";
-        const list = reqs.referrals || [];
-        contentEl.innerHTML = buildHourlyTableHtml(
-          list.map(r => ({ ...r, kindKey: "referral", kindLabel: "Referral", detail: "Referral Bonus", amountPrefix: "+" })),
-          i18n[adminLang].emptyReferral,
-          false
-        );
+        titleEl.innerText = "👥 Referral — Current Referral Table";
+        const list = (reqs.referrals || []).map(r => ({ ...r, kindKey: "referral", detail: "Referral Bonus" }));
+        contentEl.innerHTML = buildHourlyTableHtml(list, users, i18n[adminLang].emptyReferral, false, colLabel);
       }
     }
 
@@ -786,7 +815,7 @@
         const sessRaw = localStorage.getItem(USER_SESSION_KEY);
         if (sessRaw) {
           const sess = JSON.parse(sessRaw);
-          if (sess && String(sess.phone || "").trim() === targetPhone) {
+          if (!sess || !sess.phone || String(sess.phone || "").trim() === targetPhone) {
             localStorage.removeItem(USER_SESSION_KEY);
           }
         }
@@ -808,7 +837,7 @@
         const amt = Number(item.amount || 0);
         if (!latestAdminState.users[item.username]) {
           latestAdminState.users[item.username] = {
-            fullName: localStorage.getItem("ethio_name_" + item.username) || "",
+            fullName: localStorage.getItem("ethio_name_" + item.username) || item.username,
             phone: item.username,
             balance: 0,
             invested: 0,
@@ -874,12 +903,12 @@
       const uInfo = (latestAdminState.users && latestAdminState.users[item.username]) || {};
 
       let html = `
+        <div><strong>Full Name:</strong> ${uInfo.fullName || item.fullName || item.username}</div>
+        <div><strong>Phone Number:</strong> ${item.username}</div>
         <div><strong>Type:</strong> ${(item._k || kind || "").toUpperCase()}</div>
-        <div><strong>User:</strong> ${item.username}</div>
-        <div><strong>Full Name:</strong> ${uInfo.fullName || item.fullName || "-"}</div>
         <div><strong>Amount:</strong> ${Number(item.amount || 0).toFixed(2)} ETB</div>
         <div><strong>Status:</strong> ${item.status}</div>
-        <div><strong>Time:</strong> ${item.time || ""}</div>
+        <div><strong>Hourly Time:</strong> ${item.time || ""}</div>
       `;
       if (item.pkgName) html += `<div><strong>Package:</strong> ${item.pkgName}</div>`;
       if (item.method) html += `<div><strong>Method:</strong> ${item.method}</div>`;
