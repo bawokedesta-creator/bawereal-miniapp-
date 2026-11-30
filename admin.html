@@ -242,7 +242,7 @@
 
   <div id="review-modal">
     <div class="modal-card">
-      <h4 data-i18n="reviewTitle">Full Activity Details</h4>
+      <h4 data-i18n="reviewTitle">Full Activity Details & Screenshot</h4>
       <div id="reviewModalBody" style="font-size: 0.82rem; color: #cbd5e1; line-height: 1.55;"></div>
       <button class="btn-blue" style="width: 100%; margin-top: 12px;" onclick="closeReviewModal()" data-i18n="closeBtn">Close</button>
     </div>
@@ -478,6 +478,7 @@
                 const baseItem = {
                   id: reqId,
                   username: p,
+                  fullName: mergedUsers[p]?.fullName || "",
                   amount: amt,
                   status,
                   time: act.time || prevItem?.time || "",
@@ -870,10 +871,12 @@
       const recObj = receiptsMap[item.username] || receiptsMap["guest"] || {};
       const imgSrc = item.screenshotDataUrl || recObj.screenshotDataUrl || "";
       const imgName = item.screenshotName || recObj.screenshotName || "";
+      const uInfo = (latestAdminState.users && latestAdminState.users[item.username]) || {};
 
       let html = `
         <div><strong>Type:</strong> ${(item._k || kind || "").toUpperCase()}</div>
         <div><strong>User:</strong> ${item.username}</div>
+        <div><strong>Full Name:</strong> ${uInfo.fullName || item.fullName || "-"}</div>
         <div><strong>Amount:</strong> ${Number(item.amount || 0).toFixed(2)} ETB</div>
         <div><strong>Status:</strong> ${item.status}</div>
         <div><strong>Time:</strong> ${item.time || ""}</div>
