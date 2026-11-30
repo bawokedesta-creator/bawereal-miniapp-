@@ -44,7 +44,7 @@ function encodePgStartupPacket(user, database) {
   const buf = new Uint8Array(totalLen);
   const view = new DataView(buf.buffer);
   view.setInt32(0, totalLen, false);
-  view.setInt32(4, 196608, false); // Protocol v3.0 (3 << 16)
+  view.setInt32(4, 196608, false);
 
   let offset = 8;
   for (const p of parts) {
@@ -58,89 +58,55 @@ function encodePgSslRequest() {
   const buf = new Uint8Array(8);
   const view = new DataView(buf.buffer);
   view.setInt32(0, 8, false);
-  view.setInt32(4, 80877103, false); // SSLRequest code
-  return buf;
-}
-
-function encodePgQuery(sqlText) {
-  const enc = new TextEncoder();
-  const sqlBytes = enc.encode(sqlText);
-  const totalLen = 1 + 4 + sqlBytes.length + 1;
-  const buf = new Uint8Array(totalLen);
-  buf[0] = 81; // 'Q' Simple Query
-  const view = new DataView(buf.buffer);
-  view.setInt32(1, totalLen - 1, false);
-  buf.set(sqlBytes, 5);
-  buf[totalLen - 1] = 0;
+  view.setInt32(4, 80877103, false);
   return buf;
 }
 
 function encodePgTerminate() {
-  return new Uint8Array([88, 0, 0, 0, 4]); // 'X'
+  return new Uint8Array([88, 0, 0, 0, 4]);
 }
 
-async function readChunkWithTimeout(reader, ms = 6000) {
+async function readChunkWithTimeout(reader, ms = 5000) {
   return await Promise.race([
     reader.read(),
     new Promise((_, reject) => setTimeout(() => reject(new Error("DB read timeout")), ms)),
   ]);
 }
 
-async function testTcpAndTlsToAiven(dbUrl) {
+async function testSocketToAiven(dbUrl) {
   const cfg = parseDbConfig(dbUrl);
-  let socket = connect({ hostname: cfg.host, port: cfg.port }, { secureTransport: "on", allowHalfOpen: false });
+  const plainSocket = connect({ hostname: cfg.host, port: cfg.port });
+  const pWriter = plainSocket.writable.getWriter();
+  const pReader = plainSocket.readable.getReader();
 
-  // Aiven PostgreSQL may expect direct TLS or SSLRequest; try direct TLS first, fallback to SSLRequest upgrade
-  try {
-    const writer = socket.writable.getWriter();
-    const reader = socket.readable.getReader();
+  await pWriter.write(encodePgSslRequest());
+  const sslResp = await readChunkWithTimeout(pReader, 5000);
+  pWriter.releaseLock();
+  pReader.releaseLock();
 
-    await writer.write(encodePgStartupPacket(cfg.user, cfg.database));
-    const first = await readChunkWithTimeout(reader, 5000);
-    await writer.write(encodePgTerminate()).catch(() => {});
-    writer.releaseLock();
-    reader.releaseLock();
-    await socket.close().catch(() => {});
-
-    return {
-      mode: "direct-tls",
-      host: cfg.host,
-      port: cfg.port,
-      bytesReceived: first.value ? first.value.length : 0,
-    };
-  } catch (_) {
-    await socket.close().catch(() => {});
-    const plainSocket = connect({ hostname: cfg.host, port: cfg.port }, { secureTransport: "off", allowHalfOpen: false });
-    const pWriter = plainSocket.writable.getWriter();
-    const pReader = plainSocket.readable.getReader();
-    await pWriter.write(encodePgSslRequest());
-    const sslResp = await readChunkWithTimeout(pReader, 5000);
-    pWriter.releaseLock();
-    pReader.releaseLock();
-
-    const accepted = sslResp.value && sslResp.value.length > 0 && String.fromCharCode(sslResp.value[0]) === "S";
-    if (!accepted) {
-      await plainSocket.close().catch(() => {});
-      throw new Error("Aiven did not accept SSLRequest");
-    }
-
-    const tlsSocket = plainSocket.startTls();
-    const tWriter = tlsSocket.writable.getWriter();
-    const tReader = tlsSocket.readable.getReader();
-    await tWriter.write(encodePgStartupPacket(cfg.user, cfg.database));
-    const authResp = await readChunkWithTimeout(tReader, 5000);
-    await tWriter.write(encodePgTerminate()).catch(() => {});
-    tWriter.releaseLock();
-    tReader.releaseLock();
-    await tlsSocket.close().catch(() => {});
-
-    return {
-      mode: "starttls",
-      host: cfg.host,
-      port: cfg.port,
-      bytesReceived: authResp.value ? authResp.value.length : 0,
-    };
+  const accepted = sslResp.value && sslResp.value.length > 0 && String.fromCharCode(sslResp.value[0]) === "S";
+  if (!accepted) {
+    await plainSocket.close().catch(() => {});
+    throw new Error("Aiven did not accept SSLRequest");
   }
+
+  const tlsSocket = plainSocket.startTls();
+  const tWriter = tlsSocket.writable.getWriter();
+  const tReader = tlsSocket.readable.getReader();
+
+  await tWriter.write(encodePgStartupPacket(cfg.user, cfg.database));
+  const authResp = await readChunkWithTimeout(tReader, 5000);
+  await tWriter.write(encodePgTerminate()).catch(() => {});
+  tWriter.releaseLock();
+  tReader.releaseLock();
+  await tlsSocket.close().catch(() => {});
+
+  return {
+    mode: "ssl-starttls",
+    host: cfg.host,
+    port: cfg.port,
+    bytesReceived: authResp.value ? authResp.value.length : 0,
+  };
 }
 
 export default {
@@ -165,10 +131,10 @@ export default {
         if (!env.DATABASE_URL) {
           throw new Error("DATABASE_URL secret is missing");
         }
-        const info = await testTcpAndTlsToAiven(env.DATABASE_URL);
+        const info = await testSocketToAiven(env.DATABASE_URL);
         return jsonResponse({
           status: "ok",
-          database: "Aiven PostgreSQL Socket Reachable",
+          database: "Aiven PostgreSQL Connected",
           ...info,
         });
       }
