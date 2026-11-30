@@ -51,102 +51,49 @@
     }
 
     .horizontal-nav-row {
-      display: flex;
-      flex-direction: row;
-      gap: 6px;
-      overflow-x: scroll;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom: 4px;
-      margin-bottom: 12px;
+      display: flex; flex-direction: row; gap: 6px; overflow-x: scroll;
+      -webkit-overflow-scrolling: touch; padding-bottom: 4px; margin-bottom: 12px;
     }
     .h-tab-btn {
-      flex: 1 0 auto;
-      min-width: 96px;
-      background: #111827;
-      color: #cbd5e1;
-      border: 1px solid #1f2937;
-      border-radius: 10px;
-      padding: 10px 8px;
-      font-size: 0.78rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      white-space: nowrap;
+      flex: 1 0 auto; min-width: 96px; background: #111827; color: #cbd5e1;
+      border: 1px solid #1f2937; border-radius: 10px; padding: 10px 8px;
+      font-size: 0.78rem; font-weight: 800; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; white-space: nowrap;
     }
-    .h-tab-btn.active {
-      background: #0284c7;
-      color: #ffffff;
-      border-color: #38bdf8;
-    }
+    .h-tab-btn.active { background: #0284c7; color: #ffffff; border-color: #38bdf8; }
     .h-tab-count {
-      font-size: 0.7rem;
-      padding: 1px 7px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.55);
-      color: #fde047;
+      font-size: 0.7rem; padding: 1px 7px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.55); color: #fde047;
     }
 
     .section-card {
-      background: #111827;
-      border: 1px solid #1f2937;
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 12px;
+      background: #111827; border: 1px solid #1f2937; border-radius: 14px;
+      padding: 14px; margin-bottom: 12px;
     }
     .section-title {
-      font-size: 0.95rem;
-      font-weight: 800;
-      color: #38bdf8;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid #1f2937;
+      font-size: 0.95rem; font-weight: 800; color: #38bdf8;
+      margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #1f2937;
     }
 
     .table-wrap {
-      display: block;
-      width: 100%;
-      overflow-x: scroll;
-      -webkit-overflow-scrolling: touch;
-      border-radius: 10px;
-      border: 1px solid #1e293b;
-      background: #0b1120;
-      margin-bottom: 8px;
+      display: block; width: 100%; overflow-x: scroll;
+      -webkit-overflow-scrolling: touch; border-radius: 10px;
+      border: 1px solid #1e293b; background: #0b1120; margin-bottom: 8px;
     }
     table.ledger-table {
-      width: max-content;
-      min-width: 100%;
-      border-collapse: collapse;
-      font-size: 0.78rem;
+      width: max-content; min-width: 100%; border-collapse: collapse; font-size: 0.78rem;
     }
     table.ledger-table th {
-      background: #172033;
-      color: #38bdf8;
-      text-align: left;
-      padding: 9px 12px;
-      border-bottom: 1px solid #334155;
-      font-weight: 800;
-      white-space: nowrap;
+      background: #172033; color: #38bdf8; text-align: left;
+      padding: 9px 12px; border-bottom: 1px solid #334155; font-weight: 800; white-space: nowrap;
     }
     table.ledger-table td {
-      padding: 8px 12px;
-      border-bottom: 1px solid #1e293b;
-      color: #e2e8f0;
-      vertical-align: middle;
-      white-space: nowrap;
+      padding: 8px 12px; border-bottom: 1px solid #1e293b;
+      color: #e2e8f0; vertical-align: middle; white-space: nowrap;
     }
-    table.ledger-table tr:last-child td {
-      border-bottom: none;
-    }
-    .table-action-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
+    table.ledger-table tr:last-child td { border-bottom: none; }
+    .table-action-group { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 
     .amt-pending-yellow { color: #facc15; font-weight: 800; }
     .amt-approved-green { color: #4ade80; font-weight: 800; }
@@ -169,13 +116,8 @@
     }
     .modal-card h4 { color: #38bdf8; margin-bottom: 10px; font-size: 1rem; }
     .modal-screenshot-img {
-      width: 100%;
-      max-height: 280px;
-      object-fit: contain;
-      border-radius: 8px;
-      background: #0b1120;
-      border: 1px solid #334155;
-      margin-top: 10px;
+      width: 100%; max-height: 280px; object-fit: contain;
+      border-radius: 8px; background: #0b1120; border: 1px solid #334155; margin-top: 10px;
     }
     .empty-msg { font-size: 0.82rem; color: #94a3b8; text-align: center; padding: 16px 0; }
   </style>
@@ -185,7 +127,7 @@
   <div class="admin-header">
     <div>
       <div class="admin-title" data-i18n="adminTitle">EthioInvest Admin</div>
-      <div class="admin-sub" id="adminSubText" data-i18n="adminSub">Cloudflare Worker • Stays Logged In Until Logout</div>
+      <div class="admin-sub" id="adminSubText" data-i18n="adminSub">Cloudflare Worker + PostgreSQL • Any Device & Any Time</div>
     </div>
     <div class="header-right">
       <button class="sync-btn" onclick="syncAllData()" data-i18n="syncBtn">↻ Sync</button>
@@ -255,17 +197,12 @@
   <script>
     const API_BASE = "https://ethioereal-miniapp.negesetemesgenworkie.workers.dev";
     const ADMIN_PIN = "1234";
-    const ADMIN_CACHE_KEY = "ethioinvest_admin_panel_cache_v1";
     const ADMIN_SESSION_KEY = "ethioinvest_admin_logged_in_v1";
-    const USER_SESSION_KEY = "ethioinvest_active_session_v1";
-    const DELETED_USERS_KEY = "ethioinvest_admin_deleted_users_v1";
-    const RECEIPTS_CACHE_KEY = "ethioinvest_receipt_screenshots_v1";
 
     let adminLang = "en";
     let activeAdminTab = "user";
     let isSyncing = false;
-    let deletedUsersSet = loadDeletedUsersSet();
-    let latestAdminState = loadCachedState() || {
+    let latestAdminState = {
       users: {},
       requests: { deposits: [], withdrawals: [], referrals: [], packages: [] },
       announcements: []
@@ -273,7 +210,7 @@
 
     const i18n = {
       en: {
-        adminTitle: "EthioInvest Admin", adminSub: "Cloudflare Worker • Stays Logged In Until Logout",
+        adminTitle: "EthioInvest Admin", adminSub: "Cloudflare Worker + PostgreSQL • Any Device & Any Time",
         syncBtn: "↻ Sync", logoutBtn: "Logout", gateTitle: "Admin Access",
         pinLabel: "Admin PIN / Passcode (Default: 1234)", openPanelBtn: "Open Admin Dashboard",
         announceHeader: "Post Announcement to Users", postBtn: "Post",
@@ -285,7 +222,7 @@
         emptyReferral: "No referral requests yet."
       },
       am: {
-        adminTitle: "EthioInvest Admin", adminSub: "Cloudflare Worker • Logout እስከምትል ድረስ እንደገባ ይቆያል",
+        adminTitle: "EthioInvest Admin", adminSub: "Cloudflare Worker + PostgreSQL • በማንኛውም ስልክና ሰዓት",
         syncBtn: "↻ አድስ", logoutBtn: "Logout", gateTitle: "አስተዳዳሪ መግቢያ (Admin Access)",
         pinLabel: "የአድሚን ፒን (Default: 1234)", openPanelBtn: "አድሚን ፓነል ክፈት",
         announceHeader: "ለተጠቃሚዎች ማስታወቂያ ላክ", postBtn: "ላክ",
@@ -298,232 +235,22 @@
       }
     };
 
+    async function apiRequest(path, options = {}) {
+      const res = await fetch(`${API_BASE}${path}`, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      return data;
+    }
+
     function getCurrentColumnLabelForTab(tabName) {
       if (tabName === "deposit") return "Current Deposit";
       if (tabName === "withdrawal") return "Current Withdrawal";
       if (tabName === "investment") return "Current Investment";
       if (tabName === "referral") return "Current Referral";
       return "Current Activity";
-    }
-
-    function loadDeletedUsersSet() {
-      try {
-        const raw = localStorage.getItem(DELETED_USERS_KEY);
-        const arr = raw ? JSON.parse(raw) : [];
-        return new Set(Array.isArray(arr) ? arr.map(String) : []);
-      } catch (_) {
-        return new Set();
-      }
-    }
-
-    function saveDeletedUsersSet() {
-      try {
-        localStorage.setItem(DELETED_USERS_KEY, JSON.stringify(Array.from(deletedUsersSet)));
-      } catch (_) {}
-    }
-
-    function loadReceiptsMap() {
-      try {
-        const raw = localStorage.getItem(RECEIPTS_CACHE_KEY);
-        return raw ? JSON.parse(raw) : {};
-      } catch (_) {
-        return {};
-      }
-    }
-
-    function loadCachedState() {
-      try {
-        const raw = localStorage.getItem(ADMIN_CACHE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        return {
-          users: parsed.users || {},
-          requests: {
-            deposits: (parsed.requests && parsed.requests.deposits) || [],
-            withdrawals: (parsed.requests && parsed.requests.withdrawals) || [],
-            referrals: (parsed.requests && parsed.requests.referrals) || [],
-            packages: (parsed.requests && parsed.requests.packages) || []
-          },
-          announcements: parsed.announcements || []
-        };
-      } catch (_) {
-        return null;
-      }
-    }
-
-    function saveCachedState(st) {
-      try {
-        localStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify(st));
-      } catch (_) {}
-    }
-
-    function applyBalanceToUserStorage(phone, newBalance) {
-      const cleanBal = Math.max(0, Number(newBalance || 0));
-      try {
-        const sessRaw = localStorage.getItem(USER_SESSION_KEY);
-        if (sessRaw) {
-          const sess = JSON.parse(sessRaw);
-          if (sess && String(sess.phone) === String(phone)) {
-            sess.userRecord = {
-              ...(sess.userRecord || { phone, fullName: sess.fullName || "" }),
-              balance: cleanBal
-            };
-            localStorage.setItem(USER_SESSION_KEY, JSON.stringify(sess));
-          }
-        }
-      } catch (_) {}
-    }
-
-    function syncActivityStatusToUserStorage(phone, storageKey, actIndex, title, time, nextStatus, section) {
-      const txType = nextStatus === "approved" ? (section === "deposit" ? "plus" : "minus") : nextStatus;
-      try {
-        const keyToUse = storageKey || ("ethioinvest_activities_" + phone);
-        const raw = localStorage.getItem(keyToUse);
-        const arr = raw ? JSON.parse(raw) : [];
-        if (Array.isArray(arr)) {
-          let updated = false;
-          if (typeof actIndex === "number" && arr[actIndex]) {
-            arr[actIndex].status = nextStatus;
-            arr[actIndex].type = txType;
-            updated = true;
-          }
-          if (!updated) {
-            arr.forEach(item => {
-              if ((title && item.title === title) || (time && item.time === time)) {
-                item.status = nextStatus;
-                item.type = txType;
-              }
-            });
-          }
-          localStorage.setItem(keyToUse, JSON.stringify(arr));
-        }
-      } catch (_) {}
-    }
-
-    function collectBrowserUserData() {
-      const mergedUsers = {};
-      Object.keys(latestAdminState.users || {}).forEach(k => {
-        if (!deletedUsersSet.has(String(k))) {
-          mergedUsers[k] = latestAdminState.users[k];
-        }
-      });
-
-      const existingById = new Map();
-      ["deposits", "withdrawals", "referrals", "packages"].forEach(bucket => {
-        const arr = (latestAdminState.requests && latestAdminState.requests[bucket]) || [];
-        arr.forEach(item => {
-          if (item && item.id !== undefined && !deletedUsersSet.has(String(item.username))) {
-            existingById.set(String(item.id), item);
-          }
-        });
-      });
-
-      const deposits = [];
-      const withdrawals = [];
-      const packages = [];
-      const referrals = ((latestAdminState.requests && latestAdminState.requests.referrals) || [])
-        .filter(r => !deletedUsersSet.has(String(r.username)));
-      const receiptsMap = loadReceiptsMap();
-
-      try {
-        const sessRaw = localStorage.getItem(USER_SESSION_KEY);
-        if (sessRaw) {
-          const sess = JSON.parse(sessRaw);
-          if (sess && sess.phone) {
-            const p = String(sess.phone).trim();
-            if (!deletedUsersSet.has(p)) {
-              const uRec = sess.userRecord || {};
-              mergedUsers[p] = {
-                ...(mergedUsers[p] || {}),
-                fullName: sess.fullName || uRec.fullName || localStorage.getItem("ethio_name_" + p) || mergedUsers[p]?.fullName || p,
-                phone: p,
-                balance: Number(uRec.balance ?? mergedUsers[p]?.balance ?? 0),
-                invested: Number(uRec.invested ?? mergedUsers[p]?.invested ?? 0),
-                refBonus: Number(uRec.refBonus ?? mergedUsers[p]?.refBonus ?? 0)
-              };
-            }
-          }
-        }
-      } catch (_) {}
-
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (!key) continue;
-
-          if (key.startsWith("ethio_name_")) {
-            const p = key.replace("ethio_name_", "").trim();
-            if (!p || deletedUsersSet.has(p)) continue;
-            const nameVal = localStorage.getItem(key) || p;
-            mergedUsers[p] = {
-              ...(mergedUsers[p] || { phone: p, balance: 0, invested: 0, refBonus: 0 }),
-              fullName: mergedUsers[p]?.fullName || nameVal
-            };
-          }
-
-          if (key.startsWith("ethioinvest_activities_")) {
-            const p = key.replace("ethioinvest_activities_", "").trim() || "guest";
-            if (deletedUsersSet.has(p)) continue;
-
-            if (!mergedUsers[p]) {
-              mergedUsers[p] = {
-                fullName: localStorage.getItem("ethio_name_" + p) || p,
-                phone: p,
-                balance: 0,
-                invested: 0,
-                refBonus: 0
-              };
-            }
-
-            const rawActs = localStorage.getItem(key);
-            const acts = rawActs ? JSON.parse(rawActs) : [];
-            if (Array.isArray(acts)) {
-              acts.forEach((act, idx) => {
-                const sec = String(act.section || "").toLowerCase();
-                const normSec = sec === "package" ? "investment" : sec;
-                const reqId = String(act.id || `${key}_${idx}_${act.time || ""}`);
-                const prevItem = existingById.get(reqId);
-                const amt = Number(act.amount || 0);
-                const status = String(prevItem?.status || act.status || "pending").toLowerCase();
-                const userReceipt = receiptsMap[p] || receiptsMap["guest"] || null;
-
-                const baseItem = {
-                  id: reqId,
-                  username: p,
-                  fullName: mergedUsers[p]?.fullName || p,
-                  amount: amt,
-                  status,
-                  time: act.time || prevItem?.time || "",
-                  screenshotDataUrl: act.screenshotDataUrl || prevItem?.screenshotDataUrl || userReceipt?.screenshotDataUrl || "",
-                  screenshotName: act.screenshotName || prevItem?.screenshotName || userReceipt?.screenshotName || "",
-                  _storageKey: key,
-                  _actIndex: idx
-                };
-
-                if (normSec === "deposit") {
-                  deposits.push({ ...baseItem, method: act.title || prevItem?.method || "Deposit" });
-                } else if (normSec === "withdrawal") {
-                  const fee = amt * 0.05;
-                  withdrawals.push({
-                    ...baseItem,
-                    method: act.title || prevItem?.method || "Withdrawal",
-                    fee,
-                    netPay: Math.max(0, amt - fee)
-                  });
-                } else if (normSec === "investment") {
-                  packages.push({ ...baseItem, pkgName: act.title || prevItem?.pkgName || "Investment Package" });
-                }
-              });
-            }
-          }
-        }
-      } catch (_) {}
-
-      return {
-        users: mergedUsers,
-        requests: { deposits, withdrawals, referrals, packages },
-        announcements: latestAdminState.announcements || []
-      };
     }
 
     function setAdminLanguage(lang) {
@@ -563,18 +290,16 @@
       document.getElementById("adminPassInput").value = "";
     }
 
-    function postAnnouncement() {
+    async function postAnnouncement() {
       const input = document.getElementById("announceInput");
       const msg = input.value.trim();
       if (!msg) return;
-      latestAdminState.announcements.unshift({
-        id: "ANN-" + Date.now(),
-        message: msg,
-        time: new Date().toLocaleString()
+      await apiRequest("/api/admin/announcements", {
+        method: "POST",
+        body: JSON.stringify({ message: msg })
       });
-      saveCachedState(latestAdminState);
       input.value = "";
-      renderAdminState(latestAdminState);
+      await syncAllData();
       alert(adminLang === "am" ? "ማስታወቂያው ተልኳል!" : "Announcement posted!");
     }
 
@@ -610,9 +335,9 @@
       }
       return `
         <div class="table-action-group">
-          <button type="button" class="btn-green" onclick="decideActivity('${kind}', '${item.id}', 'approve', '${item.username}')">Approve</button>
-          <button type="button" class="btn-red" onclick="decideActivity('${kind}', '${item.id}', 'reject', '${item.username}')">Reject</button>
-          <button type="button" class="btn-amber" onclick="reviewActivity('${kind}', '${item.id}', '${item.username}')">Review</button>
+          <button type="button" class="btn-green" onclick="decideActivity('${kind}', '${item.id}', 'approve')">Approve</button>
+          <button type="button" class="btn-red" onclick="decideActivity('${kind}', '${item.id}', 'reject')">Reject</button>
+          <button type="button" class="btn-amber" onclick="reviewActivity('${kind}', '${item.id}')">Review</button>
         </div>
       `;
     }
@@ -621,31 +346,9 @@
       const byPhone = new Map();
       rows.forEach(r => {
         const phoneKey = String(r.username || "guest").trim();
-        const curSt = String(r.status || "pending").toLowerCase();
-
         if (!byPhone.has(phoneKey)) {
           byPhone.set(phoneKey, r);
-          return;
         }
-
-        const prev = byPhone.get(phoneKey);
-        const prevSt = String(prev.status || "pending").toLowerCase();
-
-        const pickCurrent =
-          (curSt === "pending" && prevSt !== "pending")
-            ? r
-            : (curSt === "pending" && prevSt === "pending" ? r : (curSt !== "pending" ? r : prev));
-
-        byPhone.set(phoneKey, {
-          ...prev,
-          ...pickCurrent,
-          id: pickCurrent.id,
-          kindKey: pickCurrent.kindKey || prev.kindKey,
-          detail: pickCurrent.detail || prev.detail,
-          time: pickCurrent.time || prev.time,
-          amount: pickCurrent.amount !== undefined ? pickCurrent.amount : prev.amount,
-          status: pickCurrent.status || prev.status
-        });
       });
       return Array.from(byPhone.values());
     }
@@ -696,16 +399,20 @@
       if (isSyncing) return;
       isSyncing = true;
       try {
-        const healthRes = await fetch(`${API_BASE}/api/health`).catch(() => null);
-        const subEl = document.getElementById("adminSubText");
-        if (subEl) {
-          subEl.innerText = healthRes && healthRes.ok
-            ? "Cloudflare Worker Connected • Stays Logged In Until Logout"
-            : "Cloudflare Worker • Stays Logged In Until Logout";
-        }
-        latestAdminState = collectBrowserUserData();
-        saveCachedState(latestAdminState);
+        const state = await apiRequest("/api/admin/state");
+        latestAdminState = {
+          users: state.users || {},
+          requests: {
+            deposits: (state.requests && state.requests.deposits) || [],
+            withdrawals: (state.requests && state.requests.withdrawals) || [],
+            referrals: (state.requests && state.requests.referrals) || [],
+            packages: (state.requests && state.requests.packages) || []
+          },
+          announcements: state.announcements || []
+        };
         renderAdminState(latestAdminState);
+      } catch (err) {
+        document.getElementById("adminSubText").innerText = "Sync error: " + err.message;
       } finally {
         isSyncing = false;
       }
@@ -769,140 +476,26 @@
       }
     }
 
-    function getListByKind(kind) {
-      const reqs = latestAdminState.requests || {};
-      if (kind === "deposit") return reqs.deposits || [];
-      if (kind === "withdrawal") return reqs.withdrawals || [];
-      if (kind === "referral") return reqs.referrals || [];
-      return reqs.packages || [];
+    async function deleteRegisteredUser(username) {
+      await apiRequest(`/api/admin/users/${encodeURIComponent(username)}`, { method: "DELETE" });
+      await syncAllData();
     }
 
-    function setListByKind(kind, nextArr) {
-      if (kind === "deposit") latestAdminState.requests.deposits = nextArr;
-      else if (kind === "withdrawal") latestAdminState.requests.withdrawals = nextArr;
-      else if (kind === "referral") latestAdminState.requests.referrals = nextArr;
-      else latestAdminState.requests.packages = nextArr;
-      saveCachedState(latestAdminState);
-    }
-
-    function deleteRegisteredUser(username) {
-      const targetPhone = String(username || "").trim();
-      if (!targetPhone) return;
-
-      deletedUsersSet.add(targetPhone);
-      saveDeletedUsersSet();
-
-      if (latestAdminState.users) {
-        Object.keys(latestAdminState.users).forEach(k => {
-          const rec = latestAdminState.users[k] || {};
-          if (String(k).trim() === targetPhone || String(rec.phone || "").trim() === targetPhone) {
-            delete latestAdminState.users[k];
-          }
-        });
-      }
-
-      ["deposits", "withdrawals", "packages", "referrals"].forEach(bucket => {
-        if (latestAdminState.requests && Array.isArray(latestAdminState.requests[bucket])) {
-          latestAdminState.requests[bucket] = latestAdminState.requests[bucket].filter(
-            x => String(x.username || "").trim() !== targetPhone
-          );
-        }
+    async function decideActivity(kind, id, action) {
+      const endpointMap = {
+        deposit: `/api/admin/deposits/${encodeURIComponent(id)}/decide`,
+        withdrawal: `/api/admin/withdrawals/${encodeURIComponent(id)}/decide`,
+        package: `/api/admin/packages/${encodeURIComponent(id)}/decide`,
+        referral: `/api/admin/referrals/${encodeURIComponent(id)}/decide`
+      };
+      await apiRequest(endpointMap[kind], {
+        method: "POST",
+        body: JSON.stringify({ action })
       });
-
-      try {
-        const keysToRemove = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (!key) continue;
-          if (
-            key === "ethio_name_" + targetPhone ||
-            key === "ethioinvest_activities_" + targetPhone ||
-            key.includes(targetPhone)
-          ) {
-            keysToRemove.push(key);
-          }
-        }
-        keysToRemove.forEach(k => localStorage.removeItem(k));
-
-        const sessRaw = localStorage.getItem(USER_SESSION_KEY);
-        if (sessRaw) {
-          const sess = JSON.parse(sessRaw);
-          if (!sess || !sess.phone || String(sess.phone || "").trim() === targetPhone) {
-            localStorage.removeItem(USER_SESSION_KEY);
-          }
-        }
-      } catch (_) {}
-
-      saveCachedState(latestAdminState);
-      renderAdminState(latestAdminState);
+      await syncAllData();
     }
 
-    function decideActivity(kind, id, action, targetPhoneArg = "") {
-      const nextStatus = action === "approve" ? "approved" : "rejected";
-      const list = getListByKind(kind);
-
-      let matched = list.some(item =>
-        String(item.id) === String(id) ||
-        (targetPhoneArg && String(item.username) === String(targetPhoneArg) && String(item.status || "pending").toLowerCase() === "pending")
-      );
-
-      const updatedList = list.map((item, idx) => {
-        const isTarget =
-          String(item.id) === String(id) ||
-          (!matched && idx === list.length - 1 && targetPhoneArg && String(item.username) === String(targetPhoneArg));
-        if (!isTarget) return item;
-
-        const prevStatus = String(item.status || "pending").toLowerCase();
-        if (prevStatus === "approved" || prevStatus === "rejected") {
-          return { ...item, status: prevStatus };
-        }
-
-        const phone = item.username || targetPhoneArg || "guest";
-        const amt = Number(item.amount || 0);
-        if (!latestAdminState.users[phone]) {
-          latestAdminState.users[phone] = {
-            fullName: localStorage.getItem("ethio_name_" + phone) || phone,
-            phone,
-            balance: 0,
-            invested: 0,
-            refBonus: 0
-          };
-        }
-        const uRec = latestAdminState.users[phone];
-
-        if (nextStatus === "approved") {
-          if (kind === "deposit") {
-            uRec.balance = Number(uRec.balance || 0) + amt;
-          } else if (kind === "referral") {
-            uRec.balance = Number(uRec.balance || 0) + amt;
-            uRec.refBonus = Number(uRec.refBonus || 0) + amt;
-          } else if (kind === "withdrawal") {
-            uRec.balance = Math.max(0, Number(uRec.balance || 0) - amt);
-          } else if (kind === "package") {
-            uRec.balance = Math.max(0, Number(uRec.balance || 0) - amt);
-            uRec.invested = Number(uRec.invested || 0) + amt;
-          }
-          applyBalanceToUserStorage(phone, uRec.balance);
-        }
-
-        syncActivityStatusToUserStorage(
-          phone,
-          item._storageKey,
-          item._actIndex,
-          item.method || item.pkgName,
-          item.time,
-          nextStatus,
-          kind
-        );
-
-        return { ...item, status: nextStatus };
-      });
-
-      setListByKind(kind, updatedList);
-      renderAdminState(latestAdminState);
-    }
-
-    function reviewActivity(kind, id, targetPhoneArg = "") {
+    function reviewActivity(kind, id) {
       const reqs = latestAdminState.requests || {};
       const pool = [
         ...(reqs.deposits || []).map(x => ({ ...x, _k: "deposit" })),
@@ -910,25 +503,10 @@
         ...(reqs.packages || []).map(x => ({ ...x, _k: "package" })),
         ...(reqs.referrals || []).map(x => ({ ...x, _k: "referral" }))
       ];
-      const item =
-        pool.find(x => String(x.id) === String(id) && (!kind || x._k === kind)) ||
-        pool.find(x => String(x.id) === String(id)) ||
-        pool.find(x => targetPhoneArg && String(x.username) === String(targetPhoneArg));
+      const item = pool.find(x => String(x.id) === String(id));
       if (!item) return;
 
-      const curStatus = String(item.status || "pending").toLowerCase();
-      if (curStatus === "pending") {
-        const list = getListByKind(item._k).map(x => String(x.id) === String(item.id) ? { ...x, status: "reviewed" } : x);
-        setListByKind(item._k, list);
-        renderAdminState(latestAdminState);
-      }
-
-      const receiptsMap = loadReceiptsMap();
-      const recObj = receiptsMap[item.username] || receiptsMap["guest"] || {};
-      const imgSrc = item.screenshotDataUrl || recObj.screenshotDataUrl || "";
-      const imgName = item.screenshotName || recObj.screenshotName || "";
       const uInfo = (latestAdminState.users && latestAdminState.users[item.username]) || {};
-
       let html = `
         <div><strong>Full Name:</strong> ${uInfo.fullName || item.fullName || item.username}</div>
         <div><strong>Phone Number:</strong> ${item.username}</div>
@@ -940,9 +518,9 @@
       if (item.pkgName) html += `<div><strong>Package:</strong> ${item.pkgName}</div>`;
       if (item.method) html += `<div><strong>Method:</strong> ${item.method}</div>`;
       if (typeof item.netPay !== "undefined") html += `<div><strong>Net Pay (5% fee):</strong> ${Number(item.netPay).toFixed(2)} ETB</div>`;
-      if (imgName) html += `<div><strong>Screenshot File:</strong> ${imgName}</div>`;
-      if (imgSrc) {
-        html += `<img src="${imgSrc}" class="modal-screenshot-img" alt="User Payment Screenshot" />`;
+      if (item.screenshotName) html += `<div><strong>Screenshot File:</strong> ${item.screenshotName}</div>`;
+      if (item.screenshotDataUrl) {
+        html += `<img src="${item.screenshotDataUrl}" class="modal-screenshot-img" alt="User Payment Screenshot" />`;
       } else {
         html += `<div style="margin-top:8px;color:#94a3b8;font-size:0.76rem;">No screenshot attached for this item.</div>`;
       }
@@ -955,8 +533,7 @@
       document.getElementById("review-modal").classList.remove("active");
     }
 
-    if (localStorage.getItem(ADMIN_SESSION_KEY) === "true" || sessionStorage.getItem("ethio_admin_unlocked") === "true") {
-      localStorage.setItem(ADMIN_SESSION_KEY, "true");
+    if (localStorage.getItem(ADMIN_SESSION_KEY) === "true") {
       showUnlockedAdminUI();
     }
   </script>
