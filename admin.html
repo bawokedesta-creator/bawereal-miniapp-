@@ -54,11 +54,10 @@
       display: flex;
       flex-direction: row;
       gap: 6px;
-      overflow-x: auto;
+      overflow-x: scroll;
       -webkit-overflow-scrolling: touch;
       padding-bottom: 4px;
       margin-bottom: 12px;
-      touch-action: pan-x pan-y;
     }
     .h-tab-btn {
       flex: 1 0 auto;
@@ -97,7 +96,6 @@
       border-radius: 14px;
       padding: 14px;
       margin-bottom: 12px;
-      touch-action: pan-x pan-y;
     }
     .section-title {
       font-size: 0.95rem;
@@ -109,45 +107,45 @@
     }
 
     .table-wrap {
+      display: block;
       width: 100%;
-      overflow-x: auto;
+      overflow-x: scroll;
       -webkit-overflow-scrolling: touch;
-      overscroll-behavior-x: contain;
-      touch-action: pan-x pan-y;
       border-radius: 10px;
       border: 1px solid #1e293b;
       background: #0b1120;
       margin-bottom: 12px;
     }
     table.ledger-table {
-      width: 100%;
+      width: max-content;
+      min-width: 100%;
       border-collapse: collapse;
       font-size: 0.78rem;
-      min-width: 680px;
     }
     table.ledger-table th {
       background: #172033;
       color: #38bdf8;
       text-align: left;
-      padding: 9px 10px;
+      padding: 9px 12px;
       border-bottom: 1px solid #334155;
       font-weight: 800;
       white-space: nowrap;
     }
     table.ledger-table td {
-      padding: 8px 10px;
+      padding: 8px 12px;
       border-bottom: 1px solid #1e293b;
       color: #e2e8f0;
       vertical-align: middle;
+      white-space: nowrap;
     }
     table.ledger-table tr:last-child td {
       border-bottom: none;
     }
     .table-action-group {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 5px;
-      flex-wrap: nowrap;
+      gap: 6px;
+      white-space: nowrap;
     }
 
     .record-card {
@@ -913,8 +911,13 @@
       deletedUsersSet.add(targetPhone);
       saveDeletedUsersSet();
 
-      if (latestAdminState.users && latestAdminState.users[targetPhone]) {
-        delete latestAdminState.users[targetPhone];
+      if (latestAdminState.users) {
+        Object.keys(latestAdminState.users).forEach(k => {
+          const rec = latestAdminState.users[k] || {};
+          if (String(k).trim() === targetPhone || String(rec.phone || "").trim() === targetPhone) {
+            delete latestAdminState.users[k];
+          }
+        });
       }
 
       ["deposits", "withdrawals", "packages", "referrals"].forEach(bucket => {
@@ -926,8 +929,20 @@
       });
 
       try {
-        localStorage.removeItem("ethio_name_" + targetPhone);
-        localStorage.removeItem("ethioinvest_activities_" + targetPhone);
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key) continue;
+          if (
+            key === "ethio_name_" + targetPhone ||
+            key === "ethioinvest_activities_" + targetPhone ||
+            key.includes(targetPhone)
+          ) {
+            keysToRemove.push(key);
+          }
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
+
         const sessRaw = localStorage.getItem(USER_SESSION_KEY);
         if (sessRaw) {
           const sess = JSON.parse(sessRaw);
@@ -1047,10 +1062,6 @@
     function closeReviewModal() {
       document.getElementById("review-modal").classList.remove("active");
     }
-
-    setInterval(() => {
-      if (document.getElementById("admin-panel").style.display === "block") syncAllData();
-    }, 3000);
 
     if (localStorage.getItem(ADMIN_SESSION_KEY) === "true" || sessionStorage.getItem("ethio_admin_unlocked") === "true") {
       localStorage.setItem(ADMIN_SESSION_KEY, "true");
