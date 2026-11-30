@@ -189,7 +189,6 @@
       border-radius: 14px; padding: 16px; max-height: 88vh; overflow-y: auto;
     }
     .modal-card h4 { color: #38bdf8; margin-bottom: 10px; font-size: 1rem; }
-    .modal-img { width: 100%; max-height: 260px; object-fit: contain; border-radius: 8px; background: #0b1120; border: 1px solid #1f2937; margin: 10px 0; }
     .empty-msg { font-size: 0.82rem; color: #94a3b8; text-align: center; padding: 16px 0; }
   </style>
 </head>
@@ -198,7 +197,7 @@
   <div class="admin-header">
     <div>
       <div class="admin-title" data-i18n="adminTitle">EthioInvest Admin</div>
-      <div class="admin-sub" data-i18n="adminSub">Live Backend • Tap Tab to View Full Info</div>
+      <div class="admin-sub" id="adminSubText" data-i18n="adminSub">Cloudflare Worker • Tap Tab to View Full Info</div>
     </div>
     <div class="header-right">
       <button class="sync-btn" onclick="syncAllData()" data-i18n="syncBtn">↻ Sync</button>
@@ -265,7 +264,7 @@
   </div>
 
   <script>
-    const API_BASE = "https://ethioinvest-lvsr.onrender.com";
+    const API_BASE = "https://ethioereal-miniapp.negesetemesgenworkie.workers.dev";
     const ADMIN_PIN = "1234";
     const ADMIN_CACHE_KEY = "ethioinvest_admin_panel_cache_v1";
 
@@ -304,6 +303,121 @@
       } catch (_) {}
     }
 
+    function collectBrowserUserData() {
+      const mergedUsers = { ...(latestAdminState.users || {}) };
+      const deposits = [...((latestAdminState.requests && latestAdminState.requests.deposits) || [])];
+      const withdrawals = [...((latestAdminState.requests && latestAdminState.requests.withdrawals) || [])];
+      const packages = [...((latestAdminState.requests && latestAdminState.requests.packages) || [])];
+      const referrals = [...((latestAdminState.requests && latestAdminState.requests.referrals) || [])];
+
+      const existingIds = new Set([
+        ...deposits.map(x => String(x.id)),
+        ...withdrawals.map(x => String(x.id)),
+        ...packages.map(x => String(x.id)),
+        ...referrals.map(x => String(x.id))
+      ]);
+
+      try {
+        const sessionRaw = localStorage.getItem("ethioinvest_active_session_v1");
+        if (sessionRaw) {
+          const sess = JSON.parse(sessionRaw);
+          if (sess && sess.phone) {
+            const uRec = sess.userRecord || {};
+            mergedUsers[sess.phone] = {
+              ...(mergedUsers[sess.phone] || {}),
+              fullName: sess.fullName || uRec.fullName || localStorage.getItem("ethio_name_" + sess.phone) || "",
+              phone: sess.phone,
+              balance: Number(uRec.balance ?? mergedUsers[sess.phone]?.balance ?? 0),
+              invested: Number(uRec.invested ?? mergedUsers[sess.phone]?.invested ?? 0),
+              refBonus: Number(uRec.refBonus ?? mergedUsers[sess.phone]?.refBonus ?? 0),
+              history: uRec.history || mergedUsers[sess.phone]?.history || []
+            };
+          }
+        }
+      } catch (_) {}
+
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key) continue;
+
+          if (key.startsWith("ethio_name_")) {
+            const phone = key.replace("ethio_name_", "");
+            const nameVal = localStorage.getItem(key) || "";
+            if (phone) {
+              mergedUsers[phone] = {
+                ...(mergedUsers[phone] || { phone, balance: 0, invested: 0, refBonus: 0, history: [] }),
+                fullName: mergedUsers[phone]?.fullName || nameVal
+              };
+            }
+          }
+
+          if (key.startsWith("ethioinvest_activities_")) {
+            const phone = key.replace("ethioinvest_activities_", "") || "guest";
+            if (!mergedUsers[phone]) {
+              mergedUsers[phone] = {
+                fullName: localStorage.getItem("ethio_name_" + phone) || "",
+                phone,
+                balance: 0,
+                invested: 0,
+                refBonus: 0,
+                history: []
+              };
+            }
+
+            const rawActs = localStorage.getItem(key);
+            const acts = rawActs ? JSON.parse(rawActs) : [];
+            if (Array.isArray(acts)) {
+              acts.forEach((act, idx) => {
+                const sec = String(act.section || "").toLowerCase();
+                const normSec = sec === "package" ? "investment" : sec;
+                const reqId = String(act.id || `${key}_${idx}_${act.time || ""}`);
+                if (existingIds.has(reqId)) return;
+                existingIds.add(reqId);
+
+                const amt = Number(act.amount || 0);
+                const baseItem = {
+                  id: reqId,
+                  username: phone,
+                  amount: amt,
+                  status: String(act.status || "pending").toLowerCase(),
+                  time: act.time || "",
+                  _storageKey: key,
+                  _actIndex: idx
+                };
+
+                if (normSec === "deposit") {
+                  deposits.unshift({
+                    ...baseItem,
+                    method: act.title || "Deposit"
+                  });
+                } else if (normSec === "withdrawal") {
+                  const fee = amt * 0.05;
+                  withdrawals.unshift({
+                    ...baseItem,
+                    method: act.title || "Withdrawal",
+                    fee,
+                    netPay: Math.max(0, amt - fee)
+                  });
+                } else if (normSec === "investment") {
+                  packages.unshift({
+                    ...baseItem,
+                    pkgName: act.title || "Investment Package"
+                  });
+                }
+              });
+            }
+          }
+        }
+      } catch (_) {}
+
+      return {
+        users: mergedUsers,
+        requests: { deposits, withdrawals, referrals, packages },
+        announcements: latestAdminState.announcements || []
+      };
+    }
+
     async function apiRequest(path, options = {}) {
       const res = await fetch(`${API_BASE}${path}`, {
         headers: { "Content-Type": "application/json", ...(options.headers || {}) },
@@ -318,7 +432,7 @@
 
     const i18n = {
       en: {
-        adminTitle: "EthioInvest Admin", adminSub: "Live Backend • Tap Tab to View Full Info",
+        adminTitle: "EthioInvest Admin", adminSub: "Cloudflare Worker • Tap Tab to View Full Info",
         syncBtn: "↻ Sync", gateTitle: "Admin Access", pinLabel: "Admin PIN / Passcode (Default: 1234)",
         openPanelBtn: "Open Admin Dashboard", announceHeader: "Post Announcement to Users",
         postBtn: "Post", addBtn: "+ Add Balance", deductBtn: "- Deduct Balance",
@@ -331,7 +445,7 @@
         emptyReferral: "No referral requests yet."
       },
       am: {
-        adminTitle: "EthioInvest Admin", adminSub: "ቀጥታ Backend • ሙሉ መረጃ ለማየት ክፍሉን ይንኩ",
+        adminTitle: "EthioInvest Admin", adminSub: "Cloudflare Worker • ሙሉ መረጃ ለማየት ክፍሉን ይንኩ",
         syncBtn: "↻ አድስ", gateTitle: "አስተዳዳሪ መግቢያ (Admin Access)", pinLabel: "የአድሚን ፒን (Default: 1234)",
         openPanelBtn: "አድሚን ፓነል ክፈት", announceHeader: "ለተጠቃሚዎች ማስታወቂያ ላክ",
         postBtn: "ላክ", addBtn: "+ ሂሳብ ጨምር", deductBtn: "- ሂሳብ ቀንስ",
@@ -373,21 +487,20 @@
       const input = document.getElementById("announceInput");
       const msg = input.value.trim();
       if (!msg) return;
+      latestAdminState.announcements.unshift({
+        id: "ANN-" + Date.now(),
+        message: msg,
+        time: new Date().toLocaleString()
+      });
+      saveCachedState(latestAdminState);
       try {
         await apiRequest("/api/admin/announcements", {
           method: "POST",
           body: JSON.stringify({ message: msg })
         });
-      } catch (_) {
-        latestAdminState.announcements.unshift({
-          id: "ANN-" + Date.now(),
-          message: msg,
-          time: new Date().toLocaleString()
-        });
-        saveCachedState(latestAdminState);
-      }
+      } catch (_) {}
       input.value = "";
-      await syncAllData();
+      renderAdminState(latestAdminState);
       alert(adminLang === "am" ? "ማስታወቂያው ተልኳል!" : "Announcement posted!");
     }
 
@@ -406,72 +519,19 @@
       return `<span class="status-pill ${cls}">${st}</span>`;
     }
 
-    function normalizeUsersMap(rawUsers) {
-      const map = {};
-      if (Array.isArray(rawUsers)) {
-        rawUsers.forEach(u => {
-          const key = u.phone || u.username || ("user_" + u.id);
-          map[key] = {
-            fullName: u.full_name || u.fullName || "",
-            phone: u.phone || key,
-            balance: Number(u.balance || 0),
-            invested: Number(u.invested || 0),
-            refBonus: Number(u.refBonus || 0),
-            created_at: u.created_at || "",
-            history: u.history || []
-          };
-        });
-        return map;
-      }
-      if (rawUsers && typeof rawUsers === "object") {
-        Object.keys(rawUsers).forEach(k => {
-          const u = rawUsers[k] || {};
-          map[k] = {
-            fullName: u.fullName || u.full_name || "",
-            phone: u.phone || k,
-            balance: Number(u.balance || 0),
-            invested: Number(u.invested || 0),
-            refBonus: Number(u.refBonus || 0),
-            created_at: u.created_at || "",
-            history: u.history || []
-          };
-        });
-      }
-      return map;
-    }
-
-    function mergeStatusPreservingDecisions(prevArr, nextArr) {
-      const prevMap = {};
-      (prevArr || []).forEach(p => {
-        if (p && p.id !== undefined) prevMap[String(p.id)] = p.status;
-      });
-      return (nextArr || []).map(item => {
-        const localSt = prevMap[String(item.id)];
-        if (localSt && (localSt === "approved" || localSt === "rejected") && (!item.status || item.status === "pending")) {
-          return { ...item, status: localSt };
-        }
-        return item;
-      });
-    }
-
     async function syncAllData() {
       if (isSyncing) return;
       isSyncing = true;
       try {
-        const st = await apiRequest("/api/admin/state");
-        latestAdminState = {
-          users: normalizeUsersMap(st.users || {}),
-          requests: {
-            deposits: mergeStatusPreservingDecisions(latestAdminState.requests.deposits, (st.requests && st.requests.deposits) || []),
-            withdrawals: mergeStatusPreservingDecisions(latestAdminState.requests.withdrawals, (st.requests && st.requests.withdrawals) || []),
-            referrals: mergeStatusPreservingDecisions(latestAdminState.requests.referrals, (st.requests && st.requests.referrals) || []),
-            packages: mergeStatusPreservingDecisions(latestAdminState.requests.packages, (st.requests && st.requests.packages) || [])
-          },
-          announcements: st.announcements || latestAdminState.announcements || []
-        };
+        const healthRes = await fetch(`${API_BASE}/api/health`).catch(() => null);
+        const subEl = document.getElementById("adminSubText");
+        if (subEl) {
+          subEl.innerText = healthRes && healthRes.ok
+            ? "Cloudflare Worker Connected • Tap Tab to View Full Info"
+            : "Cloudflare Worker • Tap Tab to View Full Info";
+        }
+        latestAdminState = collectBrowserUserData();
         saveCachedState(latestAdminState);
-        renderAdminState(latestAdminState);
-      } catch (_) {
         renderAdminState(latestAdminState);
       } finally {
         isSyncing = false;
@@ -517,7 +577,6 @@
                 <div><strong>Balance:</strong> ${Number(rec.balance || 0).toFixed(2)} ETB</div>
                 <div><strong>Invested:</strong> ${Number(rec.invested || 0).toFixed(2)} ETB</div>
                 <div><strong>Referral Bonus:</strong> ${Number(rec.refBonus || 0).toFixed(2)} ETB</div>
-                <div><strong>History Entries:</strong> ${(rec.history || []).length}</div>
               </div>
               <div class="adjust-row">
                 <input type="number" id="adj-amt-${safeId}" placeholder="Amount (ETB)" />
@@ -664,39 +723,20 @@
       saveCachedState(latestAdminState);
     }
 
-    async function deleteRegisteredUser(username) {
-      try {
-        await apiRequest(`/api/admin/users/${encodeURIComponent(username)}`, { method: "DELETE" });
-      } catch (_) {}
+    function deleteRegisteredUser(username) {
       delete latestAdminState.users[username];
       saveCachedState(latestAdminState);
       renderAdminState(latestAdminState);
     }
 
-    async function deleteActivity(kind, id) {
-      const endpointMap = {
-        deposit: `/api/admin/deposits/${encodeURIComponent(id)}`,
-        withdrawal: `/api/admin/withdrawals/${encodeURIComponent(id)}`,
-        referral: `/api/admin/referrals/${encodeURIComponent(id)}`,
-        package: `/api/admin/packages/${encodeURIComponent(id)}`
-      };
-      try {
-        await apiRequest(endpointMap[kind], { method: "DELETE" });
-      } catch (_) {}
+    function deleteActivity(kind, id) {
       const filtered = getListByKind(kind).filter(x => String(x.id) !== String(id));
       setListByKind(kind, filtered);
       renderAdminState(latestAdminState);
     }
 
-    async function decideActivity(kind, id, action) {
-      const endpointMap = {
-        deposit: `/api/admin/deposits/${encodeURIComponent(id)}/decide`,
-        withdrawal: `/api/admin/withdrawals/${encodeURIComponent(id)}/decide`,
-        referral: `/api/admin/referrals/${encodeURIComponent(id)}/decide`,
-        package: `/api/admin/packages/${encodeURIComponent(id)}/decide`
-      };
+    function decideActivity(kind, id, action) {
       const nextStatus = action === "approve" ? "approved" : "rejected";
-
       const list = getListByKind(kind).map(item => {
         if (String(item.id) !== String(id)) return item;
         const prevStatus = item.status || "pending";
@@ -714,17 +754,9 @@
       });
       setListByKind(kind, list);
       renderAdminState(latestAdminState);
-
-      try {
-        await apiRequest(endpointMap[kind], {
-          method: "POST",
-          body: JSON.stringify({ action })
-        });
-        await syncAllData();
-      } catch (_) {}
     }
 
-    async function adjustUserBalance(username, safeId, mode) {
+    function adjustUserBalance(username, safeId, mode) {
       const inputEl = document.getElementById("adj-amt-" + safeId);
       const val = parseFloat(inputEl.value);
       if (isNaN(val) || val <= 0) {
@@ -738,13 +770,6 @@
         renderAdminState(latestAdminState);
       }
       inputEl.value = "";
-      try {
-        await apiRequest(`/api/admin/users/${encodeURIComponent(username)}/balance`, {
-          method: "POST",
-          body: JSON.stringify({ amount: val, mode })
-        });
-        await syncAllData();
-      } catch (_) {}
     }
 
     function reviewActivity(kind, id) {
