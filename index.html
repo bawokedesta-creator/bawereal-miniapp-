@@ -50,7 +50,6 @@
       padding: 14px 14px 86px 14px; max-width: 500px; margin: 0 auto; min-height: 100vh;
     }
 
-    /* Corner rotating "Getting app" download pill */
     .getting-app-corner-btn {
       position: fixed;
       top: 12px;
@@ -83,7 +82,6 @@
       to { transform: rotate(360deg); }
     }
 
-    /* 3-second app launch splash screen */
     #app-launch-splash {
       position: fixed;
       inset: 0;
@@ -137,7 +135,7 @@
       height: 100%;
       background: linear-gradient(90deg, #0284c7, #38bdf8, #4ade80);
       border-radius: 999px;
-      transition: width 3s linear;
+      transition: width 2s linear;
     }
     .splash-status {
       font-size: 0.8rem;
@@ -856,7 +854,7 @@
   </div>
 
   <script>
-    const API_BASE = "https://ethioinvest-lvsr.onrender.com";
+    const API_BASE = "https://ethioereal-miniapp.negesetemesgenworkie.workers.dev";
     const APK_URL = "./EthioInvest.apk";
     const SESSION_STORAGE_KEY = "ethioinvest_active_session_v1";
 
@@ -877,19 +875,26 @@
 
     function triggerAppDownload(event) {
       if (event) event.preventDefault();
-      const labelEl = document.getElementById("gettingAppLabel");
-      if (labelEl) labelEl.innerText = "Downloading...";
-      const a = document.createElement("a");
-      a.href = APK_URL;
-      a.download = "EthioInvest.apk";
-      a.target = "_blank";
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => {
-        if (labelEl) labelEl.innerText = "Getting app";
-      }, 2500);
+      try {
+        const labelEl = document.getElementById("gettingAppLabel");
+        if (labelEl) labelEl.innerText = "Downloading...";
+        const a = document.createElement("a");
+        a.href = APK_URL;
+        a.download = "EthioInvest.apk";
+        a.target = "_blank";
+        a.rel = "noopener";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => {
+          if (labelEl) labelEl.innerText = "Getting app";
+        }, 2500);
+      } catch (_) {}
+    }
+
+    function hideSplashSafely() {
+      const splash = document.getElementById("app-launch-splash");
+      if (splash) splash.classList.add("hidden");
     }
 
     function runThreeSecondSplashScreen() {
@@ -898,17 +903,19 @@
       const status = document.getElementById("splashStatusText");
       if (!splash) return;
 
-      requestAnimationFrame(() => {
-        if (bar) bar.style.width = "100%";
-      });
+      setTimeout(hideSplashSafely, 2200);
 
-      setTimeout(() => {
-        if (status) status.innerText = "Starting EthioInvest...";
-      }, 1500);
-
-      setTimeout(() => {
-        splash.classList.add("hidden");
-      }, 3000);
+      try {
+        requestAnimationFrame(() => {
+          if (bar) bar.style.width = "100%";
+        });
+        setTimeout(() => {
+          if (status) status.innerText = "Starting EthioInvest...";
+        }, 800);
+        setTimeout(hideSplashSafely, 1600);
+      } catch (_) {
+        hideSplashSafely();
+      }
     }
 
     function isTrackedTxSection(section) {
@@ -978,7 +985,8 @@
     function selectPresetAmount(amt, btnEl) {
       document.querySelectorAll(".preset-amt-btn").forEach(b => b.classList.remove("selected"));
       if (btnEl) btnEl.classList.add("selected");
-      document.getElementById("depAmount").value = String(amt);
+      const inp = document.getElementById("depAmount");
+      if (inp) inp.value = String(amt);
     }
 
     function clearPresetSelection() {
@@ -1116,80 +1124,86 @@
       const successView = document.getElementById("ethio-success-view");
       const detailsEl = document.getElementById("ethio-receipt-details");
 
+      if (!overlay) return;
       overlay.style.display = "flex";
-      waitView.style.display = "block";
-      successView.style.display = "none";
+      if (waitView) waitView.style.display = "block";
+      if (successView) successView.style.display = "none";
 
       setTimeout(() => {
-        waitView.style.display = "none";
-        successView.style.display = "block";
-        detailsEl.innerHTML = `
-          <div><strong>Receipt ID:</strong> ${receipt.id}</div>
-          <div><strong>Account:</strong> ${receipt.account}</div>
-          <div><strong>Amount:</strong> ${receipt.amount} ETB</div>
-          <div><strong>Status:</strong> Deposit pending</div>
-          <div><strong>Date:</strong> ${receipt.date}</div>
-        `;
-      }, 3000);
+        if (waitView) waitView.style.display = "none";
+        if (successView) successView.style.display = "block";
+        if (detailsEl) {
+          detailsEl.innerHTML = `
+            <div><strong>Receipt ID:</strong> ${receipt.id}</div>
+            <div><strong>Account:</strong> ${receipt.account}</div>
+            <div><strong>Amount:</strong> ${receipt.amount} ETB</div>
+            <div><strong>Status:</strong> Deposit pending</div>
+            <div><strong>Date:</strong> ${receipt.date}</div>
+          `;
+        }
+      }, 2000);
     }
 
     function downloadReceiptAsPng(receipt) {
-      const canvas = document.createElement("canvas");
-      canvas.width = 640;
-      canvas.height = 400;
-      const ctx = canvas.getContext("2d");
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 640;
+        canvas.height = 400;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
 
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.fillStyle = "#1e293b";
-      ctx.strokeStyle = "#10b981";
-      ctx.lineWidth = 3;
-      ctx.fillRect(20, 20, canvas.width - 40, canvas.height - 40);
-      ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+        ctx.fillStyle = "#1e293b";
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 3;
+        ctx.fillRect(20, 20, canvas.width - 40, canvas.height - 40);
+        ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
 
-      ctx.fillStyle = "#34d399";
-      ctx.font = "bold 26px sans-serif";
-      ctx.fillText("ETHIOINVEST - DEPOSIT RECEIPT", 44, 72);
+        ctx.fillStyle = "#34d399";
+        ctx.font = "bold 26px sans-serif";
+        ctx.fillText("ETHIOINVEST - DEPOSIT RECEIPT", 44, 72);
 
-      ctx.strokeStyle = "#334155";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(44, 94);
-      ctx.lineTo(canvas.width - 44, 94);
-      ctx.stroke();
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(44, 94);
+        ctx.lineTo(canvas.width - 44, 94);
+        ctx.stroke();
 
-      ctx.font = "18px sans-serif";
-      const rows = [
-        ["Receipt ID", receipt.id],
-        ["Full Name", getActiveFullName()],
-        ["Account", receipt.account],
-        ["Amount", `${receipt.amount} ETB`],
-        ["Status", "Deposit pending"],
-        ["Date", receipt.date]
-      ];
-
-      rows.forEach(([label, value], idx) => {
-        const y = 134 + idx * 40;
-        ctx.fillStyle = "#94a3b8";
-        ctx.fillText(`${label}:`, 44, y);
-        ctx.fillStyle = idx === 3 || idx === 4 ? "#facc15" : "#f8fafc";
-        ctx.font = idx === 3 || idx === 4 ? "bold 18px sans-serif" : "18px sans-serif";
-        ctx.fillText(String(value), 190, y);
         ctx.font = "18px sans-serif";
-      });
+        const rows = [
+          ["Receipt ID", receipt.id],
+          ["Full Name", getActiveFullName()],
+          ["Account", receipt.account],
+          ["Amount", `${receipt.amount} ETB`],
+          ["Status", "Deposit pending"],
+          ["Date", receipt.date]
+        ];
 
-      canvas.toBlob((blob) => {
-        if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${receipt.id}.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-      }, "image/png");
+        rows.forEach(([label, value], idx) => {
+          const y = 134 + idx * 40;
+          ctx.fillStyle = "#94a3b8";
+          ctx.fillText(`${label}:`, 44, y);
+          ctx.fillStyle = idx === 3 || idx === 4 ? "#facc15" : "#f8fafc";
+          ctx.font = idx === 3 || idx === 4 ? "bold 18px sans-serif" : "18px sans-serif";
+          ctx.fillText(String(value), 190, y);
+          ctx.font = "18px sans-serif";
+        });
+
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `${receipt.id}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }, "image/png");
+      } catch (_) {}
     }
 
     document.getElementById("ethio-download-btn").addEventListener("click", () => {
@@ -1198,33 +1212,41 @@
     });
 
     document.getElementById("ethio-close-btn").addEventListener("click", () => {
-      document.getElementById("ethio-deposit-overlay").style.display = "none";
+      const ov = document.getElementById("ethio-deposit-overlay");
+      if (ov) ov.style.display = "none";
     });
 
     function toggleColorMode() {
       lightThemeActive = !lightThemeActive;
       document.body.classList.toggle("light-mode", lightThemeActive);
-      document.getElementById("themeToggleBtn").innerText = lightThemeActive ? "☀️" : "🌙";
+      const btn = document.getElementById("themeToggleBtn");
+      if (btn) btn.innerText = lightThemeActive ? "☀️" : "🌙";
     }
 
     function updateRegisterButtonState() {
-      document.getElementById("createAccountBtn").disabled = !document.getElementById("agreePolicyCheckbox").checked;
+      const cb = document.getElementById("agreePolicyCheckbox");
+      const btn = document.getElementById("createAccountBtn");
+      if (btn && cb) btn.disabled = !cb.checked;
     }
 
     function renderBalanceText() {
       const val = currentUserRecord ? Number(currentUserRecord.balance || 0) : 0;
       const el = document.getElementById("balanceDisplay");
-      el.innerText = balanceHidden ? "•••••• ETB" : val.toLocaleString("en-US", { minimumFractionDigits: 2 }) + " ETB";
+      if (el) {
+        el.innerText = balanceHidden ? "•••••• ETB" : val.toLocaleString("en-US", { minimumFractionDigits: 2 }) + " ETB";
+      }
     }
 
     function toggleBalanceVisibility() {
       balanceHidden = !balanceHidden;
-      document.getElementById("balanceEyeBtn").innerText = balanceHidden ? "🙈" : "👁";
+      const eye = document.getElementById("balanceEyeBtn");
+      if (eye) eye.innerText = balanceHidden ? "🙈" : "👁";
       renderBalanceText();
     }
 
     function toggleOtpResetBox() {
-      document.getElementById("otpResetBox").classList.toggle("open");
+      const box = document.getElementById("otpResetBox");
+      if (box) box.classList.toggle("open");
     }
 
     async function sendOtpToPhone() {
@@ -1235,8 +1257,10 @@
         return;
       }
       pendingOtpPhone = phone;
-      banner.classList.add("show");
-      banner.innerText = `OTP reset ready for ${phone}. Enter your new password below.`;
+      if (banner) {
+        banner.classList.add("show");
+        banner.innerText = `OTP reset ready for ${phone}. Enter your new password below.`;
+      }
     }
 
     async function confirmOtpPasswordReset() {
@@ -1282,27 +1306,32 @@
             exchangeRate = parseFloat(Number(data.rates.ETB).toFixed(2));
           }
         }
-      } catch (err) {}
+      } catch (_) {}
       const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      document.getElementById("rateUpdatedTime").innerText = `Updated: ${nowStr}`;
-      document.getElementById("exchangeRateText").innerText = `ETB Rate (1 USD) = ${exchangeRate.toFixed(2)} ETB`;
+      const timeEl = document.getElementById("rateUpdatedTime");
+      const rateEl = document.getElementById("exchangeRateText");
+      if (timeEl) timeEl.innerText = `Updated: ${nowStr}`;
+      if (rateEl) rateEl.innerText = `ETB Rate (1 USD) = ${exchangeRate.toFixed(2)} ETB`;
     }
 
     setInterval(fetchRealExchangeRate, 3600000);
 
     function refreshBalanceCard() {
       const btn = document.getElementById("refreshBalanceBtn");
-      btn.classList.add("spinning");
+      if (btn) btn.classList.add("spinning");
       fetchRealExchangeRate();
       if (currentUser) {
         loadUserDataFromServer();
         loadActivitiesFromDb();
       }
-      setTimeout(() => btn.classList.remove("spinning"), 450);
+      setTimeout(() => {
+        if (btn) btn.classList.remove("spinning");
+      }, 450);
     }
 
     function showAuthMsg(text, isError) {
       const box = document.getElementById("authMessage");
+      if (!box) return;
       box.innerText = text;
       box.className = "msg-box " + (isError ? "msg-error" : "msg-ok");
       box.style.display = "block";
@@ -1312,14 +1341,20 @@
       if (isRegisteringRedirect) return;
       isRegisteringRedirect = true;
       const loader = document.getElementById("reg-to-login-loader");
-      document.getElementById("regLoaderText").innerText = "Going to Login...";
-      document.getElementById("regLoaderPercent").innerText = "50%";
-      loader.classList.add("active");
-      setTimeout(() => { document.getElementById("regLoaderPercent").innerText = "100%"; }, 500);
+      if (loader) {
+        document.getElementById("regLoaderText").innerText = "Going to Login...";
+        document.getElementById("regLoaderPercent").innerText = "50%";
+        loader.classList.add("active");
+      }
       setTimeout(() => {
-        loader.classList.remove("active");
+        const pct = document.getElementById("regLoaderPercent");
+        if (pct) pct.innerText = "100%";
+      }, 500);
+      setTimeout(() => {
+        if (loader) loader.classList.remove("active");
         isRegisteringRedirect = false;
-        document.getElementById("loginUser").value = phoneToFill;
+        const loginUserEl = document.getElementById("loginUser");
+        if (loginUserEl) loginUserEl.value = phoneToFill;
         switchAuthMode("login");
         showAuthMsg(successMsg, false);
       }, 1000);
@@ -1371,23 +1406,28 @@
       const pctEl = document.getElementById("loaderPercentText");
       const fillEl = document.getElementById("loaderBarFill");
       const statusEl = document.getElementById("loaderStatusText");
+      if (!screen) {
+        isLoggingIn = false;
+        onComplete();
+        return;
+      }
       screen.classList.add("active");
       const steps = [25, 50, 75, 100];
       steps.forEach((pct, idx) => {
         setTimeout(() => {
-          pctEl.innerText = `${pct}%`;
-          fillEl.style.width = `${pct}%`;
-          statusEl.innerText = `Loading... ${pct}%`;
+          if (pctEl) pctEl.innerText = `${pct}%`;
+          if (fillEl) fillEl.style.width = `${pct}%`;
+          if (statusEl) statusEl.innerText = `Loading... ${pct}%`;
           if (pct === 100) {
             setTimeout(() => {
               screen.classList.remove("active");
-              pctEl.innerText = "25%";
-              fillEl.style.width = "25%";
+              if (pctEl) pctEl.innerText = "25%";
+              if (fillEl) fillEl.style.width = "25%";
               isLoggingIn = false;
               onComplete();
             }, 250);
           }
-        }, idx * 550);
+        }, idx * 450);
       });
     }
 
@@ -1411,7 +1451,7 @@
           currentFullName = savedName;
           if (data.user) data.user.fullName = savedName;
         }
-        currentUserRecord = data.user;
+        currentUserRecord = data.user || { phone, fullName: savedName, balance: 0, history: [] };
         saveSessionState();
         document.getElementById("authMessage").style.display = "none";
         runLoginLoadingScreen(() => {
@@ -1458,12 +1498,14 @@
       const seenIds = (currentUserRecord && currentUserRecord.seenAnnouncementIds) || [];
       const unreadCount = announcements.filter(a => !seenIds.includes(a.id)).length;
       const badgeEl = document.getElementById("topNotifRedBadge");
-      if (unreadCount > 0) {
-        badgeEl.innerText = String(unreadCount);
-        badgeEl.classList.add("show");
-      } else {
-        badgeEl.innerText = "0";
-        badgeEl.classList.remove("show");
+      if (badgeEl) {
+        if (unreadCount > 0) {
+          badgeEl.innerText = String(unreadCount);
+          badgeEl.classList.add("show");
+        } else {
+          badgeEl.innerText = "0";
+          badgeEl.classList.remove("show");
+        }
       }
       const listEl = document.getElementById("notificationsList");
       if (!listEl) return;
@@ -1521,7 +1563,7 @@
       try {
         const res = await apiRequest(`/api/user/${encodeURIComponent(currentUser)}`);
         applyUserRecordToUI(res.user, res.announcements);
-      } catch (err) {}
+      } catch (_) {}
     }
 
     function closeAllInnerPanels(bnavId = "bnav-home") {
@@ -1572,17 +1614,19 @@
       if (!file) {
         selectedReceiptName = "";
         selectedReceiptDataUrl = "";
-        nameSpan.innerText = "No screenshot selected (*)";
-        previewImg.style.display = "none";
+        if (nameSpan) nameSpan.innerText = "No screenshot selected (*)";
+        if (previewImg) previewImg.style.display = "none";
         return;
       }
       selectedReceiptName = file.name;
-      nameSpan.innerText = file.name;
+      if (nameSpan) nameSpan.innerText = file.name;
       const reader = new FileReader();
       reader.onload = function (e) {
         selectedReceiptDataUrl = e.target.result;
-        previewImg.src = e.target.result;
-        previewImg.style.display = "block";
+        if (previewImg) {
+          previewImg.src = e.target.result;
+          previewImg.style.display = "block";
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -1673,7 +1717,7 @@
       alert("Withdrawal pending admin approval.");
     }
 
-    async function buyPackage(cost, pkgName, userProfit, intervalDesc) {
+    async function buyPackage(cost, pkgName) {
       if (!currentUser) return;
       if (Number(currentUserRecord?.balance || 0) < cost) {
         alert("Insufficient balance.");
@@ -1766,8 +1810,9 @@
       });
     }
 
-    function renderHistory(list) {
+    function renderHistory() {
       const container = document.getElementById("historyList");
+      if (!container) return;
       loadLocalActivities();
 
       const trackedItems = localActivities.filter(item => isTrackedTxSection(item.section) && !isJunkActivityTitle(item.title));
@@ -1790,7 +1835,8 @@
     }
 
     function copyReferralReplaceSign(btnEl) {
-      copyReplaceSign(btnEl, document.getElementById("refLinkText").innerText);
+      const linkEl = document.getElementById("refLinkText");
+      if (linkEl) copyReplaceSign(btnEl, linkEl.innerText);
     }
 
     setInterval(() => {
@@ -1800,13 +1846,17 @@
       }
     }, 3000);
 
-    runThreeSecondSplashScreen();
-    updateRegisterButtonState();
-    fetchRealExchangeRate();
-    syncNotificationsUI();
-    renderAllSectionActivities();
-    if (restoreSessionState()) {
-      loadActivitiesFromDb();
+    try {
+      runThreeSecondSplashScreen();
+      updateRegisterButtonState();
+      fetchRealExchangeRate();
+      syncNotificationsUI();
+      renderAllSectionActivities();
+      if (restoreSessionState()) {
+        loadActivitiesFromDb();
+      }
+    } catch (_) {
+      hideSplashSafely();
     }
   </script>
 </body>
