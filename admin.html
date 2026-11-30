@@ -621,19 +621,31 @@
       const byPhone = new Map();
       rows.forEach(r => {
         const phoneKey = String(r.username || "guest").trim();
+        const curSt = String(r.status || "pending").toLowerCase();
+
         if (!byPhone.has(phoneKey)) {
           byPhone.set(phoneKey, r);
-        } else {
-          const prev = byPhone.get(phoneKey);
-          byPhone.set(phoneKey, {
-            ...prev,
-            ...r,
-            detail: r.detail || prev.detail,
-            time: r.time || prev.time,
-            amount: r.amount || prev.amount,
-            status: r.status || prev.status
-          });
+          return;
         }
+
+        const prev = byPhone.get(phoneKey);
+        const prevSt = String(prev.status || "pending").toLowerCase();
+
+        const pickCurrent =
+          (curSt === "pending" && prevSt !== "pending")
+            ? r
+            : (curSt === prevSt ? r : prev);
+
+        byPhone.set(phoneKey, {
+          ...prev,
+          ...pickCurrent,
+          id: pickCurrent.id,
+          kindKey: pickCurrent.kindKey || prev.kindKey,
+          detail: pickCurrent.detail || prev.detail,
+          time: pickCurrent.time || prev.time,
+          amount: pickCurrent.amount !== undefined ? pickCurrent.amount : prev.amount,
+          status: pickCurrent.status || prev.status
+        });
       });
       return Array.from(byPhone.values());
     }
