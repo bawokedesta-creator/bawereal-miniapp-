@@ -154,6 +154,82 @@
     .loader-bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8, #4ade80); border-radius: 999px; transition: width 0.25s ease; }
     .loader-status { font-size: 0.86rem; color: #cbd5e1; font-weight: 600; }
 
+    /* Standalone Bonus Gate Screen shown right after login before Dashboard */
+    #bonus-claim-gate {
+      display: none;
+      margin-top: 24px;
+      background: var(--bg-card);
+      border: 1px solid #22c55e;
+      border-radius: 18px;
+      padding: 26px 18px;
+      text-align: center;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+    }
+    #bonus-claim-gate.active {
+      display: block;
+    }
+    .bonus-gate-badge {
+      display: inline-block;
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .bonus-gate-title {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+    .bonus-gate-sub {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      line-height: 1.45;
+    }
+    .bonus-gate-btn {
+      width: 100%;
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .bonus-gate-btn.claimed {
+      background: #334155;
+      color: #86efac;
+      cursor: default;
+    }
+    .bonus-gate-success-msg {
+      display: none;
+      margin-top: 14px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: rgba(34, 197, 94, 0.18);
+      border: 1px solid #4ade80;
+      color: #86efac;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+    .bonus-gate-success-msg.show {
+      display: block;
+    }
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 10050;
+      display: none;
+    }
+
     .top-header {
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 14px; margin-top: 34px; padding: 10px 12px; background: var(--bg-card);
@@ -253,71 +329,6 @@
     }
     .exchange-rate-left { color: #fde047; font-weight: 700; }
     .exchange-rate-time { color: #cbd5e1; font-size: 0.7rem; }
-
-    /* 200 ETB Welcome Bonus Claim Card */
-    .welcome-bonus-card {
-      background: var(--bg-card);
-      border: 1px solid #22c55e;
-      border-radius: 14px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .welcome-bonus-info strong {
-      display: block;
-      font-size: 0.88rem;
-      color: #4ade80;
-    }
-    .welcome-bonus-info span {
-      display: block;
-      font-size: 0.74rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-    .welcome-claim-btn {
-      background: #16a34a;
-      color: #ffffff;
-      border: none;
-      border-radius: 9px;
-      padding: 9px 14px;
-      font-size: 0.82rem;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .welcome-claim-btn.claimed {
-      background: #334155;
-      color: #86efac;
-      cursor: default;
-    }
-    .bonus-celebration-banner {
-      display: none;
-      background: rgba(22, 163, 74, 0.16);
-      border: 1px solid #4ade80;
-      color: #86efac;
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-align: center;
-      margin-bottom: 14px;
-    }
-    .bonus-celebration-banner.show {
-      display: block;
-    }
-    #confettiCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-      z-index: 10050;
-      display: none;
-    }
 
     .tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 14px; }
     .tile-grid.single-active { grid-template-columns: 1fr; }
@@ -640,6 +651,15 @@
     <div id="authMessage" class="msg-box"></div>
   </div>
 
+  <!-- Standalone Claim Gate: Shown right after login before dashboard -->
+  <div id="bonus-claim-gate">
+    <div class="bonus-gate-badge">🎁 WELCOME GIFT</div>
+    <div class="bonus-gate-title">200.00 ETB Bonus</div>
+    <div class="bonus-gate-sub">Tap Claim to receive your 200 ETB welcome bonus and enter your dashboard.</div>
+    <button type="button" class="bonus-gate-btn" id="gateClaimBtn" onclick="claimWelcomeBonus200()">Claim</button>
+    <div class="bonus-gate-success-msg" id="gateSuccessMsg">Successfully added the bonus</div>
+  </div>
+
   <div id="dashboard-section">
     <div class="balance-banner">
       <div class="balance-banner-top">
@@ -657,18 +677,6 @@
         <span class="exchange-rate-left" id="exchangeRateText">ETB Rate (1 USD) = 163.44 ETB</span>
         <span class="exchange-rate-time" id="rateUpdatedTime">Updated: --:--</span>
       </div>
-    </div>
-
-    <!-- 200 ETB Welcome Bonus Card -->
-    <div class="welcome-bonus-card" id="welcomeBonusCard">
-      <div class="welcome-bonus-info">
-        <strong>🎁 200 ETB Welcome Bonus</strong>
-        <span id="welcomeBonusSub">Tap Claim to add +200.00 ETB to your balance!</span>
-      </div>
-      <button type="button" class="welcome-claim-btn" id="claimWelcomeBonusBtn" onclick="claimWelcomeBonus200()">Claim 200 ETB</button>
-    </div>
-    <div class="bonus-celebration-banner" id="bonusCelebrationBanner">
-      🎉 Congratulations! +200.00 ETB Welcome Bonus has been added to your balance!
     </div>
 
     <div class="tile-grid" id="mainTileGrid">
@@ -963,6 +971,7 @@
     let lastReceipt = null;
     let localActivities = [];
     let isClaimingBonus = false;
+    let bonusGateTimer = null;
 
     async function sbFetch(path, options = {}) {
       const res = await fetch(`${SUPABASE_URL}/rest/v1${path}`, {
@@ -1067,28 +1076,6 @@
       return false;
     }
 
-    function syncWelcomeBonusUI() {
-      const btn = document.getElementById("claimWelcomeBonusBtn");
-      const sub = document.getElementById("welcomeBonusSub");
-      const claimed = hasClaimedWelcomeBonus();
-      if (btn) {
-        if (claimed) {
-          btn.innerText = "Claimed";
-          btn.classList.add("claimed");
-          btn.disabled = true;
-        } else {
-          btn.innerText = "Claim 200 ETB";
-          btn.classList.remove("claimed");
-          btn.disabled = false;
-        }
-      }
-      if (sub) {
-        sub.innerText = claimed
-          ? "You have claimed your +200.00 ETB welcome bonus!"
-          : "Tap Claim to add +200.00 ETB to your balance!";
-      }
-    }
-
     function launchFlowerConfettiBurst() {
       const canvas = document.getElementById("confettiCanvas");
       if (!canvas) return;
@@ -1113,7 +1100,7 @@
       }));
 
       const start = performance.now();
-      const duration = 2600;
+      const duration = 2200;
 
       function frame(now) {
         const elapsed = now - start;
@@ -1146,20 +1133,69 @@
       requestAnimationFrame(frame);
     }
 
+    function showBonusClaimGateOnly() {
+      if (bonusGateTimer) {
+        clearTimeout(bonusGateTimer);
+        bonusGateTimer = null;
+      }
+      document.getElementById("auth-section").style.display = "none";
+      document.getElementById("dashboard-section").style.display = "none";
+      document.getElementById("bottomNavBar").classList.remove("visible");
+      document.getElementById("headerLogoutBtn").style.display = "inline-block";
+      document.getElementById("headerUserSub").innerText = formatUserHeaderLabel();
+
+      const gate = document.getElementById("bonus-claim-gate");
+      const btn = document.getElementById("gateClaimBtn");
+      const msg = document.getElementById("gateSuccessMsg");
+      if (btn) {
+        btn.innerText = "Claim";
+        btn.classList.remove("claimed");
+        btn.disabled = false;
+      }
+      if (msg) {
+        msg.classList.remove("show");
+      }
+      if (gate) {
+        gate.classList.add("active");
+      }
+    }
+
     async function claimWelcomeBonus200() {
       if (!currentUser || isClaimingBonus) return;
-      if (hasClaimedWelcomeBonus()) {
-        syncWelcomeBonusUI();
-        return;
-      }
 
       isClaimingBonus = true;
-      const btn = document.getElementById("claimWelcomeBonusBtn");
-      const banner = document.getElementById("bonusCelebrationBanner");
+      const btn = document.getElementById("gateClaimBtn");
+      const msg = document.getElementById("gateSuccessMsg");
       if (btn) {
         btn.innerText = "Claiming...";
         btn.disabled = true;
       }
+
+      const finishClaimAndEnterDashboard = async () => {
+        if (btn) {
+          btn.innerText = "Claimed";
+          btn.classList.add("claimed");
+          btn.disabled = true;
+        }
+        if (msg) {
+          msg.innerText = "Successfully added the bonus";
+          msg.classList.add("show");
+        }
+        launchFlowerConfettiBurst();
+
+        bonusGateTimer = setTimeout(async () => {
+          const gate = document.getElementById("bonus-claim-gate");
+          if (gate) gate.classList.remove("active");
+          if (btn) {
+            btn.innerText = "Claim";
+            btn.classList.remove("claimed");
+          }
+          if (msg) msg.classList.remove("show");
+          showDashboardUI();
+          renderBalanceText();
+          await loadUserDataFromSupabase();
+        }, 1800);
+      };
 
       try {
         const userId = await ensureUserId();
@@ -1182,14 +1218,8 @@
           currentUserRecord.bonus = Number((currentBonus + 200).toFixed(2));
         }
         saveSessionState();
-        renderBalanceText();
-        syncWelcomeBonusUI();
-
-        if (banner) banner.classList.add("show");
-        launchFlowerConfettiBurst();
-        await loadUserDataFromSupabase();
-      } catch (err) {
-        // Fallback if `bonus` column doesn't exist in table: update balance only
+        await finishClaimAndEnterDashboard();
+      } catch (_) {
         try {
           const userId = await ensureUserId();
           const currentBal = Number((currentUserRecord && currentUserRecord.balance) || 0);
@@ -1204,14 +1234,11 @@
             currentUserRecord.balance = newBal;
           }
           saveSessionState();
-          renderBalanceText();
-          syncWelcomeBonusUI();
-          if (banner) banner.classList.add("show");
-          launchFlowerConfettiBurst();
+          await finishClaimAndEnterDashboard();
         } catch (err2) {
           alert("Bonus claim error: " + err2.message);
           if (btn) {
-            btn.innerText = "Claim 200 ETB";
+            btn.innerText = "Claim";
             btn.disabled = false;
           }
         }
@@ -1248,8 +1275,12 @@
           balance: 0,
           history: []
         };
-        showDashboardUI();
-        applyUserRecordToUI(currentUserRecord, currentAnnouncements);
+        if (hasClaimedWelcomeBonus()) {
+          showDashboardUI();
+          applyUserRecordToUI(currentUserRecord, currentAnnouncements);
+        } else {
+          showBonusClaimGateOnly();
+        }
         loadUserDataFromSupabase();
         return true;
       } catch (_) {
@@ -1735,8 +1766,12 @@
         saveSessionState();
         document.getElementById("authMessage").style.display = "none";
         runLoginLoadingScreen(() => {
-          showDashboardUI();
-          applyUserRecordToUI(currentUserRecord, currentAnnouncements);
+          if (hasClaimedWelcomeBonus()) {
+            showDashboardUI();
+            applyUserRecordToUI(currentUserRecord, currentAnnouncements);
+          } else {
+            showBonusClaimGateOnly();
+          }
           loadUserDataFromSupabase();
         });
       } catch (err) {
@@ -1751,28 +1786,33 @@
     }
 
     function showDashboardUI() {
+      const gate = document.getElementById("bonus-claim-gate");
+      if (gate) gate.classList.remove("active");
       document.getElementById("auth-section").style.display = "none";
       document.getElementById("dashboard-section").style.display = "block";
       document.getElementById("bottomNavBar").classList.add("visible");
       document.getElementById("headerLogoutBtn").style.display = "inline-block";
       document.getElementById("headerUserSub").innerText = formatUserHeaderLabel();
-      syncWelcomeBonusUI();
       renderAllSectionActivities();
     }
 
     function logoutUser() {
+      if (bonusGateTimer) {
+        clearTimeout(bonusGateTimer);
+        bonusGateTimer = null;
+      }
       currentUser = null;
       currentUserRecord = null;
       saveSessionState();
       closeAllInnerPanels("bnav-home");
+      const gate = document.getElementById("bonus-claim-gate");
+      if (gate) gate.classList.remove("active");
       document.getElementById("dashboard-section").style.display = "none";
       document.getElementById("bottomNavBar").classList.remove("visible");
       document.getElementById("headerLogoutBtn").style.display = "none";
       document.getElementById("headerUserSub").innerText = "Guest";
       document.getElementById("auth-section").style.display = "block";
       document.getElementById("loginPass").value = "";
-      const banner = document.getElementById("bonusCelebrationBanner");
-      if (banner) banner.classList.remove("show");
     }
 
     function syncNotificationsUI() {
@@ -1830,7 +1870,6 @@
         saveSessionState();
         document.getElementById("headerUserSub").innerText = formatUserHeaderLabel();
         renderBalanceText();
-        syncWelcomeBonusUI();
         document.getElementById("refLinkText").innerText = `https://ethioinvest.app/?ref=${encodeURIComponent(currentUser)}`;
         renderHistory(userObj.history || []);
       }
