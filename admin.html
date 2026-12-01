@@ -127,7 +127,7 @@
   <div class="admin-header">
     <div>
       <div class="admin-title" data-i18n="adminTitle">EthioInvest Admin</div>
-      <div class="admin-sub" id="adminSubText" data-i18n="adminSub">Cloudflare Worker + PostgreSQL • Any Device & Any Time</div>
+      <div class="admin-sub" id="adminSubText" data-i18n="adminSub">ethioinvest-api • Connected</div>
     </div>
     <div class="header-right">
       <button class="sync-btn" onclick="syncAllData()" data-i18n="syncBtn">↻ Sync</button>
@@ -195,7 +195,7 @@
   </div>
 
   <script>
-    const API_BASE = "https://ethioereal-miniapp.negesetemesgenworkie.workers.dev";
+    const API_BASE = "https://ethioinvest-api.negesetemesgenworkie.workers.dev";
     const ADMIN_PIN = "1234";
     const ADMIN_SESSION_KEY = "ethioinvest_admin_logged_in_v1";
 
@@ -210,7 +210,7 @@
 
     const i18n = {
       en: {
-        adminTitle: "EthioInvest Admin", adminSub: "Cloudflare Worker + PostgreSQL • Any Device & Any Time",
+        adminTitle: "EthioInvest Admin", adminSub: "ethioinvest-api • Connected",
         syncBtn: "↻ Sync", logoutBtn: "Logout", gateTitle: "Admin Access",
         pinLabel: "Admin PIN / Passcode (Default: 1234)", openPanelBtn: "Open Admin Dashboard",
         announceHeader: "Post Announcement to Users", postBtn: "Post",
@@ -222,7 +222,7 @@
         emptyReferral: "No referral requests yet."
       },
       am: {
-        adminTitle: "EthioInvest Admin", adminSub: "Cloudflare Worker + PostgreSQL • በማንኛውም ስልክና ሰዓት",
+        adminTitle: "EthioInvest Admin", adminSub: "ethioinvest-api • ተገናኝቷል",
         syncBtn: "↻ አድስ", logoutBtn: "Logout", gateTitle: "አስተዳዳሪ መግቢያ (Admin Access)",
         pinLabel: "የአድሚን ፒን (Default: 1234)", openPanelBtn: "አድሚን ፓነል ክፈት",
         announceHeader: "ለተጠቃሚዎች ማስታወቂያ ላክ", postBtn: "ላክ",
@@ -410,6 +410,8 @@
           },
           announcements: state.announcements || []
         };
+        document.getElementById("adminSubText").innerText =
+          adminLang === "am" ? "ethioinvest-api • ተገናኝቷል" : "ethioinvest-api • Connected";
         renderAdminState(latestAdminState);
       } catch (err) {
         document.getElementById("adminSubText").innerText = "Sync error: " + err.message;
