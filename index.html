@@ -955,6 +955,7 @@
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthcHdpc2tqbGd5ZWFzbnduZWZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDg5NjcsImV4cCI6MjExMTY4NDk2N30.e5MXwCXVMrr86iQLX8tIr9eTIuBvRdadZYnprX8W-3A";
     const APK_URL = "./EthioInvest.apk";
     const SESSION_STORAGE_KEY = "ethioinvest_active_session_v1";
+    const NEW_USER_ANN_CUTOFF_KEY = "ethioinvest_new_user_ann_cutoff_v1";
 
     let currentUser = null;
     let currentFullName = "";
@@ -1330,12 +1331,17 @@
         const txs = await sbFetch(`/transactions?user_id=eq.${encodeURIComponent(u.id)}&select=id,type,amount,fee,net_amount,payment_method,account_details,package_name,status,created_at&order=created_at.desc`);
         const txList = Array.isArray(txs) ? txs : [];
 
+        const cutoff = localStorage.getItem(NEW_USER_ANN_CUTOFF_KEY);
         const anns = await sbFetch(`/announcements?is_active=eq.true&order=created_at.desc`);
-        const annList = Array.isArray(anns) ? anns.map(a => ({
+        const filteredAnns = (Array.isArray(anns) ? anns : []).filter(a => {
+          if (!cutoff) return true;
+          return new Date(a.created_at).getTime() >= new Date(cutoff).getTime();
+        });
+        const annList = filteredAnns.map(a => ({
           id: a.id,
           message: `${a.title ? a.title + ": " : ""}${a.message}`,
           time: new Date(a.created_at).toLocaleString()
-        })) : [];
+        }));
 
         localActivities = txList.map(row => {
           const sec = normalizeTxSection(row.type);
