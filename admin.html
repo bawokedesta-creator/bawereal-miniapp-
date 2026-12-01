@@ -55,12 +55,11 @@
       padding: 12px; margin-bottom: 12px;
     }
     .announce-card h3 { font-size: 0.88rem; color: #38bdf8; margin-bottom: 8px; }
-    .announce-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .announce-row { display: flex; gap: 8px; }
     .announce-row input {
-      flex: 1; min-width: 180px; padding: 8px 10px; border-radius: 8px; border: 1px solid #374155;
+      flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid #374155;
       background: #0b1120; color: #ffffff; font-size: 0.84rem;
     }
-    .announce-cutoff-note { font-size: 0.72rem; color: #94a3b8; margin-top: 7px; }
 
     .horizontal-nav-row {
       display: flex; flex-direction: row; gap: 6px; overflow-x: scroll;
@@ -152,8 +151,8 @@
   <div id="admin-gate">
     <h2 data-i18n="gateTitle">Admin Access</h2>
     <div class="form-group">
-      <label data-i18n="pinLabel">Admin PIN / Passcode (Default: 1234)</label>
-      <input type="password" id="adminPassInput" placeholder="1234" />
+      <label data-i18n="pinLabel">Admin PIN / Passcode (Default: 2421)</label>
+      <input type="password" id="adminPassInput" placeholder="2421" />
     </div>
     <button class="btn-blue" style="width: 100%;" onclick="unlockAdmin()" data-i18n="openPanelBtn">Open Admin Dashboard</button>
 
@@ -180,9 +179,7 @@
       <div class="announce-row">
         <input type="text" id="announceInput" placeholder="Write message for users..." />
         <button class="btn-blue" onclick="postAnnouncement()" data-i18n="postBtn">Post</button>
-        <button type="button" class="btn-amber" onclick="hideOldAnnouncementsForNewUsers()">Hide Old</button>
       </div>
-      <div class="announce-cutoff-note" id="annCutoffStatus">New users only see announcements posted from now on.</div>
     </div>
 
     <div class="horizontal-nav-row" id="horizontalTabsRow">
@@ -225,7 +222,7 @@
   <script>
     const SUPABASE_URL = "https://kapwiskjlgyeasnwnefp.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthcHdpc2tqbGd5ZWFzbnduZWZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDg5NjcsImV4cCI6MjExMTY4NDk2N30.e5MXwCXVMrr86iQLX8tIr9eTIuBvRdadZYnprX8W-3A";
-    const DEFAULT_ADMIN_PIN = "1234";
+    const DEFAULT_ADMIN_PIN = "2421";
     const ADMIN_PIN_STORAGE_KEY = "ethioinvest_custom_admin_pin_v1";
     const ADMIN_SESSION_KEY = "ethioinvest_admin_logged_in_v1";
     const NEW_USER_ANN_CUTOFF_KEY = "ethioinvest_new_user_ann_cutoff_v1";
@@ -243,7 +240,7 @@
       en: {
         adminTitle: "EthioInvest Admin", adminSub: "Supabase • Connected",
         syncBtn: "↻ Sync", logoutBtn: "Logout", gateTitle: "Admin Access",
-        pinLabel: "Admin PIN / Passcode (Default: 1234)", openPanelBtn: "Open Admin Dashboard",
+        pinLabel: "Admin PIN / Passcode (Default: 2421)", openPanelBtn: "Open Admin Dashboard",
         announceHeader: "Post Announcement to Users", postBtn: "Post",
         deleteUserBtn: "Delete", reviewTitle: "Full Activity Details & Screenshot", closeBtn: "Close",
         emptyUser: "No registered users yet.",
@@ -255,7 +252,7 @@
       am: {
         adminTitle: "EthioInvest Admin", adminSub: "Supabase • ተገናኝቷል",
         syncBtn: "↻ አድስ", logoutBtn: "Logout", gateTitle: "አስተዳዳሪ መግቢያ (Admin Access)",
-        pinLabel: "የአድሚን ፒን (Default: 1234)", openPanelBtn: "አድሚን ፓነል ክፈት",
+        pinLabel: "የአድሚን ፒን (Default: 2421)", openPanelBtn: "አድሚን ፓነል ክፈት",
         announceHeader: "ለተጠቃሚዎች ማስታወቂያ ላክ", postBtn: "ላክ",
         deleteUserBtn: "Delete", reviewTitle: "ሙሉ የእንቅስቃሴ መረጃ እና Screenshot", closeBtn: "ዝጋ",
         emptyUser: "እስካሁን የተመዘገበ ተጠቃሚ የለም።",
@@ -291,26 +288,6 @@
       const box = document.getElementById("adminResetBox");
       if (box) box.classList.remove("open");
       alert("Admin password updated! You can now open Admin Dashboard.");
-    }
-
-    function updateCutoffStatusText() {
-      const el = document.getElementById("annCutoffStatus");
-      if (!el) return;
-      const cutoff = localStorage.getItem(NEW_USER_ANN_CUTOFF_KEY);
-      if (cutoff) {
-        el.innerText = `Cutoff active from: ${new Date(cutoff).toLocaleString()} (new users only see newer posts)`;
-      } else {
-        el.innerText = "New users only see announcements posted from now on.";
-      }
-    }
-
-    function hideOldAnnouncementsForNewUsers() {
-      const nowIso = new Date().toISOString();
-      localStorage.setItem(NEW_USER_ANN_CUTOFF_KEY, nowIso);
-      updateCutoffStatusText();
-      alert(adminLang === "am"
-        ? "ከዚህ በፊት የነበሩ ማስታወቂያዎች ለአዲስ ተጠቃሚዎች ተደብቀዋል።"
-        : "Previous announcements are now hidden for new users.");
     }
 
     async function sbFetch(path, options = {}) {
@@ -361,7 +338,6 @@
       document.getElementById("admin-gate").style.display = "none";
       document.getElementById("admin-panel").style.display = "block";
       document.getElementById("adminLogoutBtn").style.display = "inline-block";
-      updateCutoffStatusText();
       syncAllData();
     }
 
@@ -390,7 +366,6 @@
       try {
         const nowIso = new Date().toISOString();
         localStorage.setItem(NEW_USER_ANN_CUTOFF_KEY, nowIso);
-        updateCutoffStatusText();
 
         await sbFetch("/announcements", {
           method: "POST",
