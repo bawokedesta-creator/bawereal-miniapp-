@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -93,12 +94,12 @@
       justify-content: center;
       padding: 24px;
       text-align: center;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.25s ease;
     }
     #app-launch-splash.hidden {
       opacity: 0;
       pointer-events: none;
-      display: none !important;
+      display: none;
     }
     .splash-card {
       width: 100%;
@@ -131,10 +132,11 @@
       margin-bottom: 10px;
     }
     .splash-bar-fill {
-      width: 100%;
+      width: 0%;
       height: 100%;
       background: linear-gradient(90deg, #0284c7, #38bdf8, #4ade80);
       border-radius: 999px;
+      transition: width 2s linear;
     }
     .splash-status {
       font-size: 0.8rem;
@@ -461,7 +463,7 @@
       <div class="splash-bar-track">
         <div class="splash-bar-fill" id="splashBarFill"></div>
       </div>
-      <div class="splash-status" id="splashStatusText">Starting EthioInvest...</div>
+      <div class="splash-status" id="splashStatusText">Loading app...</div>
     </div>
   </div>
 
@@ -853,7 +855,7 @@
   </div>
 
   <script>
-    const API_BASE = "https://ethioinvest-api.negesetemesgenworkie.workers.dev";
+    const API_BASE = "https://ethioereal-miniapp.negesetemesgenworkie.workers.dev";
     const APK_URL = "./EthioInvest.apk";
     const SESSION_STORAGE_KEY = "ethioinvest_active_session_v1";
 
@@ -871,17 +873,6 @@
     let pendingOtpPhone = null;
     let lastReceipt = null;
     let localActivities = [];
-
-    function hideSplashSafely() {
-      try {
-        const splash = document.getElementById("app-launch-splash");
-        if (splash) splash.classList.add("hidden");
-      } catch (_) {}
-    }
-
-    window.addEventListener("error", hideSplashSafely);
-    window.addEventListener("unhandledrejection", hideSplashSafely);
-    setTimeout(hideSplashSafely, 700);
 
     function triggerAppDownload(event) {
       if (event) event.preventDefault();
@@ -902,6 +893,32 @@
       } catch (_) {}
     }
 
+    function hideSplashSafely() {
+      const splash = document.getElementById("app-launch-splash");
+      if (splash) splash.classList.add("hidden");
+    }
+
+    function runThreeSecondSplashScreen() {
+      const splash = document.getElementById("app-launch-splash");
+      const bar = document.getElementById("splashBarFill");
+      const status = document.getElementById("splashStatusText");
+      if (!splash) return;
+
+      setTimeout(hideSplashSafely, 2200);
+
+      try {
+        requestAnimationFrame(() => {
+          if (bar) bar.style.width = "100%";
+        });
+        setTimeout(() => {
+          if (status) status.innerText = "Starting EthioInvest...";
+        }, 800);
+        setTimeout(hideSplashSafely, 1600);
+      } catch (_) {
+        hideSplashSafely();
+      }
+    }
+
     function isTrackedTxSection(section) {
       return ["deposit", "withdrawal", "investment", "package"].includes(String(section || "").toLowerCase());
     }
@@ -909,6 +926,23 @@
     function normalizeTxSection(section) {
       const s = String(section || "").toLowerCase();
       return s === "package" ? "investment" : s;
+    }
+
+    function isJunkActivityTitle(title) {
+      const t = String(title || "").toLowerCase();
+      return (
+        t.includes("downloaded png receipt") ||
+        t.includes("downloaded receipt") ||
+        t.includes("attached screenshot") ||
+        t.includes("theme switched") ||
+        t.includes("balance hidden") ||
+        t.includes("balance shown") ||
+        t.includes("refreshed balance") ||
+        t.includes("logged in") ||
+        t.includes("logged out") ||
+        t.includes("opened notifications") ||
+        t.includes("copied ")
+      );
     }
 
     function saveSessionState() {
@@ -969,8 +1003,9 @@
         const raw = localStorage.getItem(getActivityStorageKey());
         const parsed = raw ? JSON.parse(raw) : [];
         localActivities = Array.isArray(parsed)
-          ? parsed.filter(item => isTrackedTxSection(item.section))
+          ? parsed.filter(item => isTrackedTxSection(item.section) && !isJunkActivityTitle(item.title))
           : [];
+        saveLocalActivities();
       } catch (_) {
         localActivities = [];
       }
@@ -983,13 +1018,67 @@
       } catch (_) {}
     }
 
+    async function syncActivityToDb(entry) {
+      if (!currentUser) return null;
+      try {
+        const res = await apiRequest("/api/activities", {
+          method: "POST",
+          body: JSON.stringify({
+            phone: currentUser,
+            section: entry.section,
+            title: entry.title,
+            amount: entry.amount,
+            type: entry.type,
+            status: entry.status || "pending",
+            time: entry.time
+          })
+        });
+        if (res && res.activity && res.activity.id) {
+          entry.id = res.activity.id;
+          saveLocalActivities();
+        }
+        return res && res.activity ? res.activity : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function loadActivitiesFromDb() {
+      if (!currentUser) return;
+      try {
+        const res = await apiRequest(`/api/activities/${encodeURIComponent(currentUser)}`);
+        if (!res || !Array.isArray(res.activities)) return;
+        const dbItems = res.activities
+          .filter(row => isTrackedTxSection(row.section) && !isJunkActivityTitle(row.title))
+          .map(row => {
+            const sec = normalizeTxSection(row.section);
+            const status = String(row.status || (row.tx_type === "pending" ? "pending" : row.tx_type === "rejected" ? "rejected" : "approved")).toLowerCase();
+            const txType = status === "approved"
+              ? (sec === "deposit" ? "plus" : "minus")
+              : status;
+            return {
+              id: row.id,
+              section: sec,
+              title: row.title || "Activity",
+              amount: row.amount !== null && row.amount !== undefined ? Number(row.amount) : null,
+              type: txType,
+              status,
+              time: row.created_label || new Date(row.created_at).toLocaleString()
+            };
+          });
+        localActivities = dbItems.slice(0, 100);
+        saveLocalActivities();
+        renderAllSectionActivities();
+        if (currentUserRecord) renderHistory(currentUserRecord.history || []);
+      } catch (_) {}
+    }
+
     function addActivityEntry(section, title, amount, type, extraTime, initialStatus) {
       const normSec = normalizeTxSection(section);
-      if (!isTrackedTxSection(normSec)) return null;
+      if (!isTrackedTxSection(normSec) || isJunkActivityTitle(title)) return null;
       loadLocalActivities();
       const status = String(initialStatus || "pending").toLowerCase();
       const entry = {
-        id: "ACT-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
         section: normSec,
         title: title || "Activity",
         amount: amount !== undefined && amount !== null && amount !== "" ? Number(amount) : 0,
@@ -1003,26 +1092,20 @@
       if (currentUserRecord) {
         renderHistory(currentUserRecord.history || []);
       }
+      syncActivityToDb(entry);
       return entry;
     }
 
     async function apiRequest(path, options = {}) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
-      try {
-        const res = await fetch(`${API_BASE}${path}`, {
-          headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-          signal: controller.signal,
-          ...options
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.error || `Request failed (${res.status})`);
-        }
-        return data;
-      } finally {
-        clearTimeout(timer);
+      const res = await fetch(`${API_BASE}${path}`, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
       }
+      return data;
     }
 
     function getActiveFullName() {
@@ -1059,7 +1142,7 @@
             <div><strong>Date:</strong> ${receipt.date}</div>
           `;
         }
-      }, 1500);
+      }, 2000);
     }
 
     function downloadReceiptAsPng(receipt) {
@@ -1194,14 +1277,16 @@
           method: "POST",
           body: JSON.stringify({ phone, newPassword: newPass })
         });
-      } catch (_) {}
-      pendingOtpPhone = null;
-      document.getElementById("otpCodeInput").value = "";
-      document.getElementById("newPasswordInput").value = "";
-      document.getElementById("otpDeliveryBanner").classList.remove("show");
-      document.getElementById("otpResetBox").classList.remove("open");
-      document.getElementById("loginUser").value = phone;
-      showAuthMsg("Password updated! You can now log in.", false);
+        pendingOtpPhone = null;
+        document.getElementById("otpCodeInput").value = "";
+        document.getElementById("newPasswordInput").value = "";
+        document.getElementById("otpDeliveryBanner").classList.remove("show");
+        document.getElementById("otpResetBox").classList.remove("open");
+        document.getElementById("loginUser").value = phone;
+        showAuthMsg("Password updated! You can now log in.", false);
+      } catch (err) {
+        showAuthMsg(err.message, true);
+      }
     }
 
     function switchAuthMode(mode) {
@@ -1238,6 +1323,7 @@
       fetchRealExchangeRate();
       if (currentUser) {
         loadUserDataFromServer();
+        loadActivitiesFromDb();
       }
       setTimeout(() => {
         if (btn) btn.classList.remove("spinning");
@@ -1296,23 +1382,22 @@
         return;
       }
 
-      currentFullName = fullName;
-      localStorage.setItem("ethio_name_" + phone, fullName);
-      localStorage.setItem("ethio_pass_" + phone, pass);
-
       try {
         await apiRequest("/api/register", {
           method: "POST",
           body: JSON.stringify({ fullName, phone, password: pass })
         });
-      } catch (_) {}
-
-      document.getElementById("regFullName").value = "";
-      document.getElementById("regPass").value = "";
-      document.getElementById("regConfirm").value = "";
-      document.getElementById("agreePolicyCheckbox").checked = false;
-      updateRegisterButtonState();
-      runOneSecondToLogin(phone, "Registered! Log in with your password.");
+        currentFullName = fullName;
+        localStorage.setItem("ethio_name_" + phone, fullName);
+        document.getElementById("regFullName").value = "";
+        document.getElementById("regPass").value = "";
+        document.getElementById("regConfirm").value = "";
+        document.getElementById("agreePolicyCheckbox").checked = false;
+        updateRegisterButtonState();
+        runOneSecondToLogin(phone, "Registered! Log in with your password.");
+      } catch (err) {
+        showAuthMsg(err.message, true);
+      }
     }
 
     function runLoginLoadingScreen(onComplete) {
@@ -1343,7 +1428,7 @@
               onComplete();
             }, 250);
           }
-        }, idx * 400);
+        }, idx * 450);
       });
     }
 
@@ -1355,31 +1440,30 @@
         return;
       }
 
-      const savedName = localStorage.getItem("ethio_name_" + phone) || phone;
-      let userObj = { phone, fullName: savedName, balance: 0, history: [] };
-
       try {
         const data = await apiRequest("/api/login", {
           method: "POST",
           body: JSON.stringify({ phone, password: pass })
         });
-        if (data && data.user) {
-          userObj = { ...userObj, ...data.user, fullName: data.user.fullName || savedName };
+        currentUser = phone;
+        loadLocalActivities();
+        const savedName = (data.user && data.user.fullName) || localStorage.getItem("ethio_name_" + phone) || "";
+        if (savedName) {
+          currentFullName = savedName;
+          if (data.user) data.user.fullName = savedName;
         }
-      } catch (_) {}
-
-      currentUser = phone;
-      currentFullName = userObj.fullName || savedName;
-      currentUserRecord = userObj;
-      loadLocalActivities();
-      saveSessionState();
-      document.getElementById("authMessage").style.display = "none";
-
-      runLoginLoadingScreen(() => {
-        showDashboardUI();
-        applyUserRecordToUI(currentUserRecord, currentAnnouncements);
-        loadUserDataFromServer();
-      });
+        currentUserRecord = data.user || { phone, fullName: savedName, balance: 0, history: [] };
+        saveSessionState();
+        document.getElementById("authMessage").style.display = "none";
+        runLoginLoadingScreen(() => {
+          showDashboardUI();
+          applyUserRecordToUI(currentUserRecord, currentAnnouncements);
+          loadUserDataFromServer();
+          loadActivitiesFromDb();
+        });
+      } catch (err) {
+        showAuthMsg(err.message, true);
+      }
     }
 
     function formatUserHeaderLabel() {
@@ -1582,7 +1666,6 @@
           method: "POST",
           body: JSON.stringify({
             phone: currentUser || "guest",
-            fullName: getActiveFullName(),
             method,
             amount,
             screenshotName: selectedReceiptName,
@@ -1630,20 +1713,6 @@
 
       const amtText = formatAmtNumber(amount);
       addActivityEntry("withdrawal", `Withdrawal ${amtText} (${method})`, amount, "pending", new Date().toLocaleString(), "pending");
-
-      try {
-        const res = await apiRequest("/api/withdrawals", {
-          method: "POST",
-          body: JSON.stringify({
-            phone: currentUser,
-            fullName: getActiveFullName(),
-            method: `${method} (${userAcc})`,
-            amount
-          })
-        });
-        if (res && res.user) applyUserRecordToUI(res.user);
-      } catch (_) {}
-
       document.getElementById("withAmount").value = "";
       calculateNetPay();
       alert("Withdrawal pending admin approval.");
@@ -1657,39 +1726,24 @@
       }
       const amtText = formatAmtNumber(cost);
       addActivityEntry("investment", `Investment ${amtText} (${pkgName})`, cost, "pending", new Date().toLocaleString(), "pending");
-
-      try {
-        const res = await apiRequest("/api/packages", {
-          method: "POST",
-          body: JSON.stringify({
-            phone: currentUser,
-            fullName: getActiveFullName(),
-            pkgName,
-            amount: cost
-          })
-        });
-        if (res && res.user) applyUserRecordToUI(res.user);
-      } catch (_) {}
-
       alert(`${pkgName} investment pending admin approval.`);
     }
 
     async function simulateReferralBonus() {
       if (!currentUser) return;
-      addActivityEntry("referral", "Referral Bonus (+100 ETB)", 100, "pending", new Date().toLocaleString(), "pending");
       try {
         const res = await apiRequest("/api/referrals", {
           method: "POST",
           body: JSON.stringify({
             phone: currentUser,
-            fullName: getActiveFullName(),
-            amount: 100,
             refLink: `https://ethioinvest.app/?ref=${encodeURIComponent(currentUser)}`
           })
         });
-        if (res && res.user) applyUserRecordToUI(res.user);
-      } catch (_) {}
-      alert("Referral request sent to Admin!");
+        applyUserRecordToUI(res.user);
+        alert("Referral request sent to Admin!");
+      } catch (err) {
+        alert(err.message);
+      }
     }
 
     function formatThreePartTransactionHtml(item) {
@@ -1762,7 +1816,7 @@
       if (!container) return;
       loadLocalActivities();
 
-      const trackedItems = localActivities.filter(item => isTrackedTxSection(item.section));
+      const trackedItems = localActivities.filter(item => isTrackedTxSection(item.section) && !isJunkActivityTitle(item.title));
       if (!trackedItems.length) {
         container.innerHTML = `<p style="font-size: 0.76rem; color: var(--text-muted); text-align: center;">No transactions yet.</p>`;
         return;
@@ -1789,17 +1843,20 @@
     setInterval(() => {
       if (currentUser && document.getElementById("dashboard-section").style.display === "block") {
         loadUserDataFromServer();
+        loadActivitiesFromDb();
       }
-    }, 5000);
+    }, 3000);
 
     try {
+      runThreeSecondSplashScreen();
       updateRegisterButtonState();
       fetchRealExchangeRate();
       syncNotificationsUI();
       renderAllSectionActivities();
-      restoreSessionState();
+      if (restoreSessionState()) {
+        loadActivitiesFromDb();
+      }
     } catch (_) {
-    } finally {
       hideSplashSafely();
     }
   </script>
