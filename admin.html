@@ -100,8 +100,6 @@
     .amt-rejected-red { color: #f87171; font-weight: 800; }
 
     .status-pill { padding: 3px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; display: inline-block; white-space: nowrap; }
-    .status-pending { background: rgba(250, 204, 21, 0.18); color: #facc15; }
-    .status-reviewed { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
     .status-approved { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
     .status-rejected { background: rgba(239, 68, 68, 0.22); color: #f87171; }
 
@@ -127,7 +125,7 @@
   <div class="admin-header">
     <div>
       <div class="admin-title" data-i18n="adminTitle">EthioInvest Admin</div>
-      <div class="admin-sub" id="adminSubText" data-i18n="adminSub">ethioinvest-api • Connected</div>
+      <div class="admin-sub" id="adminSubText" data-i18n="adminSub">Supabase • Connected</div>
     </div>
     <div class="header-right">
       <button class="sync-btn" onclick="syncAllData()" data-i18n="syncBtn">↻ Sync</button>
@@ -195,7 +193,8 @@
   </div>
 
   <script>
-    const API_BASE = "https://ethioinvest-api.negesetemesgenworkie.workers.dev";
+    const SUPABASE_URL = "https://kapwiskjlgyeasnwnefp.supabase.co";
+    const SUPABASE_KEY = "Sb_publishable_9JZ1nk850ViGltxq28f2Ag_d3XEb1Xr";
     const ADMIN_PIN = "1234";
     const ADMIN_SESSION_KEY = "ethioinvest_admin_logged_in_v1";
 
@@ -210,7 +209,7 @@
 
     const i18n = {
       en: {
-        adminTitle: "EthioInvest Admin", adminSub: "ethioinvest-api • Connected",
+        adminTitle: "EthioInvest Admin", adminSub: "Supabase • Connected",
         syncBtn: "↻ Sync", logoutBtn: "Logout", gateTitle: "Admin Access",
         pinLabel: "Admin PIN / Passcode (Default: 1234)", openPanelBtn: "Open Admin Dashboard",
         announceHeader: "Post Announcement to Users", postBtn: "Post",
@@ -222,7 +221,7 @@
         emptyReferral: "No referral requests yet."
       },
       am: {
-        adminTitle: "EthioInvest Admin", adminSub: "ethioinvest-api • ተገናኝቷል",
+        adminTitle: "EthioInvest Admin", adminSub: "Supabase • ተገናኝቷል",
         syncBtn: "↻ አድስ", logoutBtn: "Logout", gateTitle: "አስተዳዳሪ መግቢያ (Admin Access)",
         pinLabel: "የአድሚን ፒን (Default: 1234)", openPanelBtn: "አድሚን ፓነል ክፈት",
         announceHeader: "ለተጠቃሚዎች ማስታወቂያ ላክ", postBtn: "ላክ",
@@ -235,13 +234,27 @@
       }
     };
 
-    async function apiRequest(path, options = {}) {
-      const res = await fetch(`${API_BASE}${path}`, {
-        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-        ...options
+    async function sbFetch(path, options = {}) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1${path}`, {
+        ...options,
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": `Bearer ${SUPABASE_KEY}`,
+          "Content-Type": "application/json",
+          ...(options.headers || {})
+        }
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      const text = await res.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch (_) {
+        data = text;
+      }
+      if (!res.ok) {
+        const msg = (data && (data.message || data.error)) || `Supabase error (${res.status})`;
+        throw new Error(msg);
+      }
       return data;
     }
 
@@ -294,13 +307,22 @@
       const input = document.getElementById("announceInput");
       const msg = input.value.trim();
       if (!msg) return;
-      await apiRequest("/api/admin/announcements", {
-        method: "POST",
-        body: JSON.stringify({ message: msg })
-      });
-      input.value = "";
-      await syncAllData();
-      alert(adminLang === "am" ? "ማስታወቂያው ተልኳል!" : "Announcement posted!");
+      try {
+        await sbFetch("/announcements", {
+          method: "POST",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({
+            title: "EthioInvest",
+            message: msg,
+            is_active: true
+          })
+        });
+        input.value = "";
+        await syncAllData();
+        alert(adminLang === "am" ? "ማስታወቂያው ተልኳል!" : "Announcement posted!");
+      } catch (err) {
+        alert("Announcement error: " + err.message);
+      }
     }
 
     function selectAdminTab(tabName) {
@@ -399,19 +421,61 @@
       if (isSyncing) return;
       isSyncing = true;
       try {
-        const state = await apiRequest("/api/admin/state");
+        const usersRows = await sbFetch("/users?select=*&order=created_at.desc");
+        const txRows = await sbFetch("/transactions?select=*&order=created_at.desc");
+        const annRows = await sbFetch("/announcements?select=*&order=created_at.desc");
+
+        const usersMap = {};
+        const userById = {};
+        (Array.isArray(usersRows) ? usersRows : []).forEach(u => {
+          userById[u.id] = u;
+          usersMap[u.phone] = {
+            id: u.id,
+            phone: u.phone,
+            fullName: u.full_name || u.phone,
+            balance: Number(u.balance || 0),
+            invested: Number(u.invested || 0),
+            bonus: Number(u.bonus || 0)
+          };
+        });
+
+        const deposits = [];
+        const withdrawals = [];
+        const packages = [];
+        const referrals = [];
+
+        (Array.isArray(txRows) ? txRows : []).forEach(t => {
+          const u = userById[t.user_id] || {};
+          const phone = u.phone || t.user_id;
+          const fullName = u.full_name || phone;
+          const baseItem = {
+            id: t.id,
+            username: phone,
+            fullName,
+            amount: Number(t.amount || 0),
+            netPay: Number(t.net_amount || t.amount || 0),
+            method: t.payment_method || "",
+            accountDetails: t.account_details || "",
+            pkgName: t.package_name || "",
+            screenshotDataUrl: t.screenshot_url || "",
+            status: t.status || "pending",
+            time: new Date(t.created_at).toLocaleString()
+          };
+
+          if (t.type === "deposit") deposits.push(baseItem);
+          else if (t.type === "withdrawal") withdrawals.push(baseItem);
+          else if (t.type === "investment") packages.push(baseItem);
+          else if (t.type === "referral_bonus") referrals.push(baseItem);
+        });
+
         latestAdminState = {
-          users: state.users || {},
-          requests: {
-            deposits: (state.requests && state.requests.deposits) || [],
-            withdrawals: (state.requests && state.requests.withdrawals) || [],
-            referrals: (state.requests && state.requests.referrals) || [],
-            packages: (state.requests && state.requests.packages) || []
-          },
-          announcements: state.announcements || []
+          users: usersMap,
+          requests: { deposits, withdrawals, packages, referrals },
+          announcements: Array.isArray(annRows) ? annRows : []
         };
+
         document.getElementById("adminSubText").innerText =
-          adminLang === "am" ? "ethioinvest-api • ተገናኝቷል" : "ethioinvest-api • Connected";
+          adminLang === "am" ? "Supabase • ተገናኝቷል" : "Supabase • Connected";
         renderAdminState(latestAdminState);
       } catch (err) {
         document.getElementById("adminSubText").innerText = "Sync error: " + err.message;
@@ -479,22 +543,29 @@
     }
 
     async function deleteRegisteredUser(username) {
-      await apiRequest(`/api/admin/users/${encodeURIComponent(username)}`, { method: "DELETE" });
-      await syncAllData();
+      if (!confirm(`Delete user ${username}?`)) return;
+      try {
+        await sbFetch(`/users?phone=eq.${encodeURIComponent(username)}`, { method: "DELETE" });
+        await syncAllData();
+      } catch (err) {
+        alert("Delete error: " + err.message);
+      }
     }
 
     async function decideActivity(kind, id, action) {
-      const endpointMap = {
-        deposit: `/api/admin/deposits/${encodeURIComponent(id)}/decide`,
-        withdrawal: `/api/admin/withdrawals/${encodeURIComponent(id)}/decide`,
-        package: `/api/admin/packages/${encodeURIComponent(id)}/decide`,
-        referral: `/api/admin/referrals/${encodeURIComponent(id)}/decide`
-      };
-      await apiRequest(endpointMap[kind], {
-        method: "POST",
-        body: JSON.stringify({ action })
-      });
-      await syncAllData();
+      const newStatus = action === "approve" ? "approved" : "rejected";
+      try {
+        await sbFetch("/rpc/review_transaction", {
+          method: "POST",
+          body: JSON.stringify({
+            tx_id: id,
+            new_status: newStatus
+          })
+        });
+        await syncAllData();
+      } catch (err) {
+        alert("Decision error: " + err.message);
+      }
     }
 
     function reviewActivity(kind, id) {
@@ -519,8 +590,8 @@
       `;
       if (item.pkgName) html += `<div><strong>Package:</strong> ${item.pkgName}</div>`;
       if (item.method) html += `<div><strong>Method:</strong> ${item.method}</div>`;
+      if (item.accountDetails) html += `<div><strong>Account / Details:</strong> ${item.accountDetails}</div>`;
       if (typeof item.netPay !== "undefined") html += `<div><strong>Net Pay (5% fee):</strong> ${Number(item.netPay).toFixed(2)} ETB</div>`;
-      if (item.screenshotName) html += `<div><strong>Screenshot File:</strong> ${item.screenshotName}</div>`;
       if (item.screenshotDataUrl) {
         html += `<img src="${item.screenshotDataUrl}" class="modal-screenshot-img" alt="User Payment Screenshot" />`;
       } else {
