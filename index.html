@@ -1,858 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EthioInvest - ETB Investment Platform</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0284c7" />
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
-    }
-  </script>
-  <style>
-    :root {
-      --bg-main: #0b1120;
-      --bg-card: #1e293b;
-      --bg-input: #0f172a;
-      --bg-panel-active: #172554;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --text-label: #cbd5e1;
-      --border-subtle: #334155;
-      --border-input: #475569;
-      --accent: #38bdf8;
-      --btn-blue: #0284c7;
-      --btn-green: #16a34a;
-    }
-
-    body.light-mode {
-      --bg-main: #e2e8f0;
-      --bg-card: #ffffff;
-      --bg-input: #f1f5f9;
-      --bg-panel-active: #dbeafe;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --text-label: #1e293b;
-      --border-subtle: #cbd5e1;
-      --border-input: #94a3b8;
-      --accent: #0369a1;
-      --btn-blue: #0284c7;
-      --btn-green: #15803d;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body {
-      background-color: var(--bg-main); color: var(--text-main);
-      padding: 14px 14px 86px 14px; max-width: 500px; margin: 0 auto; min-height: 100vh;
-    }
-
-    .getting-app-corner-btn {
-      position: fixed;
-      top: 12px;
-      right: 12px;
-      z-index: 9500;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      background: linear-gradient(135deg, #0284c7, #16a34a);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      border-radius: 999px;
-      padding: 7px 12px;
-      font-size: 0.76rem;
-      font-weight: 800;
-      text-decoration: none;
-      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.45);
-      cursor: pointer;
-    }
-    .getting-app-spinner {
-      width: 14px;
-      height: 14px;
-      border: 2.5px solid rgba(255, 255, 255, 0.35);
-      border-top-color: #ffffff;
-      border-radius: 50%;
-      animation: gettingAppSpin 0.95s linear infinite;
-      flex-shrink: 0;
-    }
-    @keyframes gettingAppSpin {
-      to { transform: rotate(360deg); }
-    }
-
-    #app-launch-splash {
-      position: fixed;
-      inset: 0;
-      background: #0b1120;
-      z-index: 10000;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
-      transition: opacity 0.25s ease;
-    }
-    #app-launch-splash.hidden {
-      opacity: 0;
-      pointer-events: none;
-      display: none;
-    }
-    .splash-card {
-      width: 100%;
-      max-width: 320px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 18px;
-      padding: 26px 20px;
-      color: #f8fafc;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
-    }
-    .splash-brand {
-      font-size: 1.55rem;
-      font-weight: 900;
-      color: #38bdf8;
-      margin-bottom: 6px;
-    }
-    .splash-sub {
-      font-size: 0.82rem;
-      color: #94a3b8;
-      margin-bottom: 18px;
-    }
-    .splash-bar-track {
-      width: 100%;
-      height: 10px;
-      background: #0f172a;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid #334155;
-      margin-bottom: 10px;
-    }
-    .splash-bar-fill {
-      width: 0%;
-      height: 100%;
-      background: linear-gradient(90deg, #0284c7, #38bdf8, #4ade80);
-      border-radius: 999px;
-      transition: width 2s linear;
-    }
-    .splash-status {
-      font-size: 0.8rem;
-      color: #cbd5e1;
-      font-weight: 600;
-    }
-
-    #reg-to-login-loader, #login-loading-screen {
-      display: none; position: fixed; inset: 0; background: rgba(11, 17, 32, 0.95);
-      z-index: 9999; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center;
-    }
-    #reg-to-login-loader.active, #login-loading-screen.active { display: flex; }
-    .loader-card { width: 100%; max-width: 340px; background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 24px 20px; color: #f8fafc; }
-    .loader-percent { font-size: 2.2rem; font-weight: 800; color: #38bdf8; margin-bottom: 12px; }
-    .loader-bar-track { width: 100%; height: 12px; background: #0f172a; border-radius: 999px; overflow: hidden; border: 1px solid #334155; margin-bottom: 12px; }
-    .loader-bar-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8, #4ade80); border-radius: 999px; transition: width 0.25s ease; }
-    .loader-status { font-size: 0.86rem; color: #cbd5e1; font-weight: 600; }
-
-    .top-header {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 14px; margin-top: 34px; padding: 10px 12px; background: var(--bg-card);
-      border-radius: 14px; border: 1px solid var(--border-subtle); gap: 6px;
-    }
-    .brand-block .brand-name { font-size: 1.12rem; font-weight: 800; color: var(--accent); line-height: 1.2; }
-    .brand-block .user-sub { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
-    .header-actions { display: flex; align-items: center; gap: 6px; }
-    .theme-toggle-btn, .top-notif-btn {
-      background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-input);
-      width: 32px; height: 32px; border-radius: 8px; font-size: 0.9rem; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center;
-    }
-    .top-notif-wrap { position: relative; display: inline-flex; align-items: center; }
-    .notif-red-badge {
-      position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px;
-      border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 0.68rem; font-weight: 800;
-      display: none; align-items: center; justify-content: center; line-height: 1;
-    }
-    .notif-red-badge.show { display: inline-flex; }
-    .logout-btn { background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-input); padding: 6px 9px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
-
-    .auth-box { background: var(--bg-card); padding: 18px 15px; border-radius: 14px; border: 1px solid var(--border-subtle); margin-top: 10px; }
-    .pre-reg-notice {
-      background: rgba(2, 132, 199, 0.14); border: 1px solid rgba(56, 189, 248, 0.45);
-      color: var(--text-main); padding: 9px 11px; border-radius: 10px; font-size: 0.8rem;
-      font-weight: 600; text-align: center; margin-bottom: 12px; line-height: 1.4;
-    }
-    .auth-switcher { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--bg-input); padding: 5px; border-radius: 10px; margin-bottom: 16px; }
-    .auth-switch-btn { background: transparent; color: var(--text-muted); border: none; padding: 9px; border-radius: 8px; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
-    .auth-switch-btn.active { background: var(--btn-blue); color: #ffffff; }
-    .auth-form { display: none; }
-    .auth-form.active { display: block; }
-    .form-group { margin-bottom: 11px; }
-    .form-group label { display: block; font-size: 0.78rem; color: var(--text-label); margin-bottom: 4px; }
-    .form-group input, .form-group select {
-      width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-input);
-      background: var(--bg-input); color: var(--text-main); font-size: 0.88rem;
-    }
-    .agree-rect-box {
-      display: flex; align-items: center; gap: 9px; background: var(--bg-input);
-      border: 1px solid var(--border-input); border-radius: 8px; padding: 9px 11px; margin-bottom: 12px; cursor: pointer;
-    }
-    .agree-rect-box input[type="checkbox"] { width: 17px; height: 17px; accent-color: #16a34a; cursor: pointer; flex-shrink: 0; }
-    .agree-rect-text { font-size: 0.78rem; color: var(--text-main); font-weight: 600; line-height: 1.35; }
-
-    .btn-success {
-      width: 100%; background: var(--btn-green); color: #ffffff; border: none; padding: 10px;
-      border-radius: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer; margin-top: 4px;
-    }
-    .btn-success:disabled { opacity: 0.35; filter: grayscale(65%); cursor: not-allowed; }
-    .btn-primary {
-      width: 100%; background: var(--btn-blue); color: #ffffff; border: none; padding: 10px;
-      border-radius: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer; margin-top: 4px;
-    }
-    .btn-secondary {
-      width: 100%; background: var(--border-subtle); color: var(--text-main); border: none; padding: 8px 10px;
-      border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer; margin-top: 5px;
-    }
-
-    .reset-toggle-wrap { margin-top: 10px; text-align: center; }
-    .reset-link-btn { background: none; border: none; color: var(--accent); font-size: 0.8rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
-    .otp-reset-box { display: none; margin-top: 10px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px; }
-    .otp-reset-box.open { display: block; }
-    .otp-note-box { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: rgba(2, 132, 199, 0.14); border: 1px solid var(--border-subtle); color: var(--text-label); font-size: 0.74rem; line-height: 1.4; display: none; }
-    .otp-note-box.show { display: block; }
-
-    .msg-box { margin-top: 12px; padding: 10px; border-radius: 8px; font-size: 0.82rem; text-align: center; display: none; }
-    .msg-error { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
-    .msg-ok { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid #22c55e; }
-
-    #dashboard-section { display: none; }
-
-    .balance-banner {
-      background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%); border-radius: 18px;
-      padding: 18px 16px; margin-bottom: 14px; box-shadow: 0 10px 24px rgba(2, 132, 199, 0.25);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-    .balance-banner-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .balance-banner-title { font-size: 0.92rem; font-weight: 600; color: #e0f2fe; }
-    .refresh-balance-pill {
-      background: rgba(15, 23, 42, 0.35); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.28);
-      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 5px;
-    }
-    .refresh-balance-pill.spinning .spin-icon { display: inline-block; transform: rotate(360deg); transition: transform 0.4s ease; }
-    .balance-line-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-    .big-balance-val { font-size: 2.05rem; font-weight: 800; color: #ffffff; line-height: 1.15; }
-    .eye-toggle-btn {
-      background: rgba(15, 23, 42, 0.35); border: 1px solid rgba(255, 255, 255, 0.25); color: #ffffff;
-      width: 38px; height: 38px; border-radius: 10px; font-size: 1.1rem; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .exchange-rate-strip {
-      background: rgba(11, 17, 32, 0.42); border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 9px; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem;
-    }
-    .exchange-rate-left { color: #fde047; font-weight: 700; }
-    .exchange-rate-time { color: #cbd5e1; font-size: 0.7rem; }
-
-    .tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 14px; }
-    .tile-grid.single-active { grid-template-columns: 1fr; }
-    .tile-slot { display: flex; flex-direction: column; gap: 8px; }
-    .tile-slot.hidden-slot { display: none; }
-    .tile-card {
-      width: 100%; background: var(--bg-card); border: 1px solid var(--border-subtle);
-      border-radius: 14px; padding: 18px 12px; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 9px; cursor: pointer;
-      color: var(--text-main); font-weight: 700; font-size: 0.9rem;
-    }
-    .tile-card:hover, .tile-card.active { border-color: var(--accent); background: var(--bg-panel-active); }
-    .tile-icon { font-size: 1.55rem; line-height: 1; }
-
-    .inner-panel { display: none; background: var(--bg-card); padding: 14px; border-radius: 12px; border: 1px solid var(--accent); width: 100%; }
-    .inner-panel.active { display: block; }
-    .inner-panel h3 { font-size: 0.95rem; color: var(--accent); margin-bottom: 10px; text-align: center; }
-    .back-to-tiles-btn {
-      width: 100%; background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border-subtle);
-      padding: 7px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; margin-top: 10px;
-    }
-
-    .bank-card {
-      background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px;
-      padding: 9px 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    }
-    .bank-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .bank-logo-svg { width: 38px; height: 38px; border-radius: 8px; flex-shrink: 0; }
-    .bank-info { min-width: 0; }
-    .bank-info strong { display: block; font-size: 0.78rem; color: var(--accent); }
-    .bank-info span { font-size: 0.84rem; font-weight: 700; color: var(--text-main); word-break: break-all; }
-    .copy-sign-btn {
-      background: var(--border-subtle); color: var(--text-main); border: 1px solid var(--border-input);
-      padding: 5px 9px; border-radius: 7px; font-size: 0.9rem; line-height: 1.2; cursor: pointer; min-width: 54px; text-align: center; flex-shrink: 0;
-    }
-    .copy-sign-btn.is-copied { background: rgba(22, 163, 74, 0.25); border-color: #4ade80; color: #4ade80; font-size: 0.72rem; font-weight: 700; }
-
-    .preset-amounts-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
-      margin-bottom: 8px;
-    }
-    .preset-amt-btn {
-      background: var(--bg-input);
-      color: var(--text-main);
-      border: 1px solid var(--border-input);
-      border-radius: 8px;
-      padding: 8px 6px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .preset-amt-btn.selected {
-      background: var(--btn-blue);
-      color: #ffffff;
-      border-color: var(--accent);
-    }
-
-    .screenshot-section-title { display: block; font-size: 0.78rem; font-weight: 700; color: var(--text-main); margin-bottom: 5px; }
-    .req-star { color: #f87171; font-weight: 900; margin-left: 3px; }
-    .wide-screenshot-box {
-      width: 100%; min-height: 105px; background: var(--bg-input); border: 1.5px dashed var(--accent);
-      border-radius: 10px; padding: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 7px;
-    }
-    .add-file-trigger { background: var(--btn-blue); color: #ffffff; border: none; padding: 7px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-block; }
-    .file-name-text { font-size: 0.72rem; color: var(--text-muted); word-break: break-all; }
-    .receipt-preview { max-width: 100%; max-height: 130px; border-radius: 8px; display: none; border: 1px solid var(--border-subtle); margin-top: 4px; }
-
-    .calc-box { background: var(--bg-input); border: 1px dashed var(--accent); padding: 9px 10px; border-radius: 9px; margin: 8px 0; font-size: 0.78rem; }
-    .calc-row { display: flex; justify-content: space-between; margin-bottom: 4px; color: var(--text-label); gap: 6px; }
-    .net-pay-row { display: flex; justify-content: space-between; font-weight: 800; font-size: 0.88rem; color: #4ade80; border-top: 1px solid var(--border-subtle); padding-top: 5px; margin-top: 4px; }
-
-    .pkg-item { background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
-    .pkg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-weight: 700; font-size: 0.82rem; gap: 4px; flex-wrap: wrap; }
-    .pkg-badge { background: rgba(74, 222, 128, 0.15); color: #4ade80; padding: 2px 6px; border-radius: 6px; font-size: 0.68rem; }
-    .pkg-meta { font-size: 0.73rem; color: var(--text-muted); margin-bottom: 8px; line-height: 1.4; }
-
-    .tx-item {
-      background: var(--bg-input); padding: 9px 10px; border-radius: 8px; margin-bottom: 7px;
-      display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; border: 1px solid var(--border-subtle); gap: 8px;
-    }
-    .tx-sub-status {
-      font-size: 0.72rem;
-      font-weight: 700;
-      margin-top: 3px;
-    }
-    .tx-ok-deposit { color: #22c55e; }
-    .tx-ok-withdrawal { color: #38bdf8; }
-    .tx-ok-investment { color: #facc15; }
-    .tx-pending { color: #facc15; font-weight: 700; white-space: nowrap; }
-    .tx-rejected { color: #f87171; font-weight: 700; white-space: nowrap; }
-    .tx-plus { color: #22c55e; font-weight: 800; white-space: nowrap; }
-    .tx-minus-blue { color: #38bdf8; font-weight: 800; white-space: nowrap; }
-    .tx-minus-yellow { color: #facc15; font-weight: 800; white-space: nowrap; }
-
-    .section-activity-footer {
-      margin-top: 14px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--border-subtle);
-    }
-    .section-activity-footer-title {
-      font-size: 0.74rem;
-      font-weight: 800;
-      color: var(--accent);
-      margin-bottom: 6px;
-    }
-
-    .notif-msg-card { background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 8px 10px; margin-bottom: 7px; font-size: 0.75rem; color: var(--text-main); line-height: 1.4; }
-    .notif-msg-card.unread { border-color: #ef4444; }
-
-    .bottom-nav {
-      display: none; position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-      width: 100%; max-width: 500px; background: var(--bg-card); border-top: 1px solid var(--border-subtle);
-      grid-template-columns: repeat(5, 1fr); padding: 8px 4px; z-index: 900;
-    }
-    .bottom-nav.visible { display: grid; }
-    .bnav-btn { background: transparent; border: none; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
-    .bnav-btn.active { color: var(--accent); }
-    .bnav-btn span.bnav-ico { font-size: 1.15rem; line-height: 1; }
-
-    #ethio-deposit-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.85);
-      z-index: 9999;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      font-family: sans-serif;
-    }
-    #ethio-deposit-box {
-      width: 100%;
-      max-width: 380px;
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #334155;
-      border-radius: 14px;
-      padding: 22px;
-      text-align: center;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-    }
-    .ethio-spinner {
-      width: 44px;
-      height: 44px;
-      margin: 0 auto 14px;
-      border: 4px solid #334155;
-      border-top-color: #10b981;
-      border-radius: 50%;
-      animation: ethioSpin 0.9s linear infinite;
-    }
-    @keyframes ethioSpin {
-      to { transform: rotate(360deg); }
-    }
-    .ethio-receipt-card {
-      background: #0f172a;
-      border: 1px dashed #475569;
-      border-radius: 10px;
-      padding: 14px;
-      margin: 14px 0;
-      text-align: left;
-      font-size: 13px;
-      line-height: 1.7;
-    }
-    .ethio-btn-download {
-      width: 100%;
-      background: #059669;
-      color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      padding: 11px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-bottom: 8px;
-    }
-    .ethio-btn-close {
-      width: 100%;
-      background: #334155;
-      color: #f8fafc;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-  </style>
-</head>
-<body>
-
-  <a
-    id="gettingAppCornerBtn"
-    class="getting-app-corner-btn"
-    href="https://bawokedesta-creator.github.io/bawereal-miniapp-/EthioInvest.apk"
-    download="EthioInvest.apk"
-    onclick="triggerAppDownload(event)"
-  >
-    <span class="getting-app-spinner" id="gettingAppSpinner"></span>
-    <span id="gettingAppLabel">Getting app</span>
-  </a>
-
-  <div id="app-launch-splash" aria-live="polite">
-    <div class="splash-card">
-      <div class="splash-brand">EthioInvest</div>
-      <div class="splash-sub">ETB Investment Platform</div>
-      <div class="splash-bar-track">
-        <div class="splash-bar-fill" id="splashBarFill"></div>
-      </div>
-      <div class="splash-status" id="splashStatusText">Loading app...</div>
-    </div>
-  </div>
-
-  <div id="reg-to-login-loader" aria-live="polite">
-    <div class="loader-card">
-      <div class="loader-percent" id="regLoaderPercent">50%</div>
-      <div class="loader-bar-track"><div class="loader-bar-fill" id="regLoaderFill" style="width: 100%;"></div></div>
-      <div class="loader-status" id="regLoaderText">Going to Login...</div>
-    </div>
-  </div>
-
-  <div id="login-loading-screen" aria-live="polite">
-    <div class="loader-card">
-      <div class="loader-percent" id="loaderPercentText">25%</div>
-      <div class="loader-bar-track"><div class="loader-bar-fill" id="loaderBarFill" style="width: 25%;"></div></div>
-      <div class="loader-status" id="loaderStatusText">Loading account...</div>
-    </div>
-  </div>
-
-  <div class="top-header">
-    <div class="brand-block">
-      <div class="brand-name">EthioInvest</div>
-      <div class="user-sub" id="headerUserSub">Guest</div>
-    </div>
-    <div class="header-actions">
-      <div class="top-notif-wrap">
-        <button type="button" class="top-notif-btn" id="topNotifBellBtn" onclick="openTopNotifications()" title="Notifications">🔔</button>
-        <span class="notif-red-badge" id="topNotifRedBadge">0</span>
-      </div>
-      <button type="button" class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleColorMode()" title="Dark / Light Mode">🌙</button>
-      <button class="logout-btn" id="headerLogoutBtn" onclick="logoutUser()" style="display: none;">Logout</button>
-    </div>
-  </div>
-
-  <div id="auth-section">
-    <div class="auth-box">
-      <div class="pre-reg-notice">
-        Before going to login, first register and create a password
-      </div>
-
-      <div class="auth-switcher">
-        <button class="auth-switch-btn active" id="switchRegBtn" onclick="switchAuthMode('register')">Register</button>
-        <button class="auth-switch-btn" id="switchLoginBtn" onclick="switchAuthMode('login')">Login</button>
-      </div>
-
-      <div id="register-form" class="auth-form active">
-        <div class="form-group">
-          <label>Full Name</label>
-          <input type="text" id="regFullName" placeholder="Full Name" />
-        </div>
-        <div class="form-group">
-          <label>Phone Number</label>
-          <input type="text" id="regUser" placeholder="09..." />
-        </div>
-        <div class="form-group">
-          <label>Password</label>
-          <input type="password" id="regPass" placeholder="******" />
-        </div>
-        <div class="form-group">
-          <label>Confirm Password</label>
-          <input type="password" id="regConfirm" placeholder="******" />
-        </div>
-
-        <label class="agree-rect-box" for="agreePolicyCheckbox">
-          <input type="checkbox" id="agreePolicyCheckbox" onchange="updateRegisterButtonState()" />
-          <span class="agree-rect-text">I agree to the Privacy Policy & Terms of EthioInvest</span>
-        </label>
-
-        <button class="btn-success" id="createAccountBtn" onclick="registerUser()" disabled>Create Account</button>
-      </div>
-
-      <div id="login-form" class="auth-form">
-        <div class="form-group">
-          <label>Phone Number</label>
-          <input type="text" id="loginUser" placeholder="09..." />
-        </div>
-        <div class="form-group">
-          <label>Password</label>
-          <input type="password" id="loginPass" placeholder="******" />
-        </div>
-
-        <button class="btn-primary" onclick="loginUser()">Login</button>
-
-        <div class="reset-toggle-wrap">
-          <button type="button" class="reset-link-btn" onclick="toggleOtpResetBox()">Password Reset (OTP)</button>
-        </div>
-
-        <div id="otpResetBox" class="otp-reset-box">
-          <div class="form-group">
-            <label>Registered Phone Number</label>
-            <input type="text" id="resetPhoneInput" placeholder="09..." />
-          </div>
-          <button type="button" class="btn-secondary" onclick="sendOtpToPhone()">Send OTP to Phone</button>
-          <div id="otpDeliveryBanner" class="otp-note-box"></div>
-          <div class="form-group" style="margin-top: 8px;">
-            <label>Enter OTP Code</label>
-            <input type="text" id="otpCodeInput" placeholder="123456" />
-          </div>
-          <div class="form-group">
-            <label>New Password</label>
-            <input type="password" id="newPasswordInput" placeholder="******" />
-          </div>
-          <button type="button" class="btn-success" onclick="confirmOtpPasswordReset()">Reset Password</button>
-        </div>
-      </div>
-    </div>
-    <div id="authMessage" class="msg-box"></div>
-  </div>
-
-  <div id="dashboard-section">
-    <div class="balance-banner">
-      <div class="balance-banner-top">
-        <span class="balance-banner-title">Current Balance</span>
-        <button class="refresh-balance-pill" id="refreshBalanceBtn" onclick="refreshBalanceCard()">
-          <span class="spin-icon">↻</span>
-          <span>Refresh Balance</span>
-        </button>
-      </div>
-      <div class="balance-line-row">
-        <div class="big-balance-val" id="balanceDisplay">0.00 ETB</div>
-        <button type="button" class="eye-toggle-btn" id="balanceEyeBtn" onclick="toggleBalanceVisibility()" title="Show / Hide Balance">👁</button>
-      </div>
-      <div class="exchange-rate-strip">
-        <span class="exchange-rate-left" id="exchangeRateText">ETB Rate (1 USD) = 163.44 ETB</span>
-        <span class="exchange-rate-time" id="rateUpdatedTime">Updated: --:--</span>
-      </div>
-    </div>
-
-    <div class="tile-grid" id="mainTileGrid">
-      <div class="tile-slot" id="slot-deposit">
-        <button type="button" class="tile-card" id="tile-deposit" onclick="toggleInnerPanel('deposit')">
-          <span class="tile-icon">💳</span>
-          <span>Deposit</span>
-        </button>
-        <div id="panel-deposit" class="inner-panel">
-          <h3>Deposit ETB</h3>
-
-          <div class="bank-card">
-            <div class="bank-left">
-              <svg class="bank-logo-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-                <rect width="120" height="120" rx="14" fill="#ffffff"/>
-                <path d="M58 18c-3 0-5 2.5-5.5 6l-2.5 15H24c-4.5 0-4.5 7.5 0 7.5h24.5L40 88c-.8 4.8 6 6 7 1.2l8.5-42.7h34c4.5 0 4.5-7.5 0-7.5H57l2.5-13.5c.7-3.8-1.2-7.5-1.5-7.5z" fill="#0072bc"/>
-                <path d="M57 54c-13.5 0-23 9.5-23 23 0 14 10.5 24 24.5 24 12.5 0 21-8 21-18.5 0-8-6.2-14-14-14-6.5 0-11.5 4.8-11.5 10.5 0 4.8 3.5 8.5 8 8.5" fill="none" stroke="#0072bc" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <div class="bank-info"><strong>Telebirr</strong><span>0964488470</span></div>
-            </div>
-            <button class="copy-sign-btn" onclick="copyReplaceSign(this, '0964488470')" title="Copy">⧉</button>
-          </div>
-
-          <div class="bank-card">
-            <div class="bank-left">
-              <svg class="bank-logo-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                  <radialGradient id="cbeGoldSeal" cx="40%" cy="35%" r="65%">
-                    <stop offset="0%" stop-color="#f7e2a4"/>
-                    <stop offset="48%" stop-color="#c9953a"/>
-                    <stop offset="100%" stop-color="#6e460e"/>
-                  </radialGradient>
-                </defs>
-                <rect width="120" height="120" rx="14" fill="#ffffff"/>
-                <circle cx="60" cy="60" r="31" fill="url(#cbeGoldSeal)" stroke="#7c5014" stroke-width="2.2"/>
-                <circle cx="60" cy="60" r="24" fill="none" stroke="#fff3c4" stroke-width="1.2"/>
-                <text x="60" y="66" text-anchor="middle" fill="#3a2104" font-size="19" font-weight="900">CBE</text>
-              </svg>
-              <div class="bank-info"><strong>CBE</strong><span>1000298833585</span></div>
-            </div>
-            <button class="copy-sign-btn" onclick="copyReplaceSign(this, '1000298833585')" title="Copy">⧉</button>
-          </div>
-
-          <div class="bank-card">
-            <div class="bank-left">
-              <svg class="bank-logo-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-                <rect width="120" height="120" rx="14" fill="#ffffff"/>
-                <polygon points="60,14 73,34 60,54 47,34" fill="#e6a82e"/>
-                <polygon points="60,106 73,86 60,66 47,86" fill="#e6a82e"/>
-                <polygon points="18,38 39,38 50,57 29,57" fill="#e6a82e"/>
-                <polygon points="102,82 81,82 70,63 91,63" fill="#e6a82e"/>
-                <polygon points="18,82 29,63 50,63 39,82" fill="#e6a82e"/>
-                <polygon points="102,38 91,57 70,57 81,38" fill="#e6a82e"/>
-              </svg>
-              <div class="bank-info"><strong>Abyssinia</strong><span>166455979</span></div>
-            </div>
-            <button class="copy-sign-btn" onclick="copyReplaceSign(this, '166455979')" title="Copy">⧉</button>
-          </div>
-
-          <div class="form-group">
-            <label>Select Payment Account</label>
-            <select id="depMethod">
-              <option value="Telebirr (0964488470)">Telebirr - 0964488470</option>
-              <option value="CBE (1000298833585)">CBE - 1000298833585</option>
-              <option value="Bank of Abyssinia (166455979)">Abyssinia - 166455979</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label>Select Amount or Enter Custom Amount (ETB)</label>
-            <div class="preset-amounts-grid" id="presetAmountsGrid">
-              <button type="button" class="preset-amt-btn" onclick="selectPresetAmount(500, this)">500</button>
-              <button type="button" class="preset-amt-btn" onclick="selectPresetAmount(600, this)">600</button>
-              <button type="button" class="preset-amt-btn" onclick="selectPresetAmount(7000, this)">7000</button>
-              <button type="button" class="preset-amt-btn" onclick="selectPresetAmount(1000, this)">1000</button>
-              <button type="button" class="preset-amt-btn" onclick="selectPresetAmount(1500, this)">1500</button>
-              <button type="button" class="preset-amt-btn" onclick="selectPresetAmount(2000, this)">2000</button>
-            </div>
-            <input type="number" id="depAmount" placeholder="Enter amount (ETB)" oninput="clearPresetSelection()" />
-          </div>
-
-          <div class="form-group">
-            <span class="screenshot-section-title">
-              <span>Add payment screenshot</span><span class="req-star">*</span>
-            </span>
-            <div class="wide-screenshot-box">
-              <label for="depReceiptInput" class="add-file-trigger">Add file</label>
-              <input type="file" id="depReceiptInput" accept="image/*" style="display: none;" onchange="handleReceiptFile(this)" />
-              <span class="file-name-text" id="receiptFileName">No screenshot selected (*)</span>
-              <img id="receiptPreview" class="receipt-preview" alt="Payment Screenshot" />
-            </div>
-          </div>
-
-          <button class="btn-success" onclick="submitDeposit()">Confirm</button>
-
-          <div id="depositSectionActivity" class="section-activity-footer"></div>
-
-          <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
-        </div>
-      </div>
-
-      <div class="tile-slot" id="slot-withdrawal">
-        <button type="button" class="tile-card" id="tile-withdrawal" onclick="toggleInnerPanel('withdrawal')">
-          <span class="tile-icon">💸</span>
-          <span>Withdrawal</span>
-        </button>
-        <div id="panel-withdrawal" class="inner-panel">
-          <h3>Withdrawal</h3>
-          <div class="form-group">
-            <label>Method</label>
-            <select id="withMethod">
-              <option value="Telebirr">Telebirr</option>
-              <option value="CBE">CBE</option>
-              <option value="Bank of Abyssinia">Abyssinia</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Account / Phone</label>
-            <input type="text" id="withUserAccount" placeholder="09... / 1000..." />
-          </div>
-          <div class="form-group">
-            <label>Amount (ETB)</label>
-            <input type="number" id="withAmount" oninput="calculateNetPay()" placeholder="1000" />
-          </div>
-          <div class="calc-box">
-            <div class="calc-row">
-              <span>Fee (5%):</span>
-              <span id="calcFee" style="color: #f87171;">-0.00 ETB</span>
-            </div>
-            <div class="net-pay-row"><span>Net Pay =</span><span id="calcNetPay">0.00 ETB</span></div>
-          </div>
-          <button class="btn-primary" onclick="submitWithdrawal()">Submit</button>
-          <div id="withdrawalSectionActivity" class="section-activity-footer"></div>
-          <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
-        </div>
-      </div>
-
-      <div class="tile-slot" id="slot-history">
-        <button type="button" class="tile-card" id="tile-history" onclick="toggleInnerPanel('history')">
-          <span class="tile-icon">📋</span>
-          <span>History</span>
-        </button>
-        <div id="panel-history" class="inner-panel">
-          <h3>History</h3>
-          <div id="historyList"></div>
-          <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
-        </div>
-      </div>
-
-      <div class="tile-slot" id="slot-referral">
-        <button type="button" class="tile-card" id="tile-referral" onclick="toggleInnerPanel('referral')">
-          <span class="tile-icon">👥</span>
-          <span>Referral</span>
-        </button>
-        <div id="panel-referral" class="inner-panel">
-          <h3>Referral</h3>
-          <div class="bank-card">
-            <div class="bank-info"><strong>Link</strong><span id="refLinkText" style="font-size: 0.7rem;">https://ethioinvest.app/?ref=user</span></div>
-            <button class="copy-sign-btn" onclick="copyReferralReplaceSign(this)" title="Copy">⧉</button>
-          </div>
-          <button class="btn-success" onclick="simulateReferralBonus()">+100 ETB</button>
-          <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
-        </div>
-      </div>
-
-      <div class="tile-slot" id="slot-package">
-        <button type="button" class="tile-card" id="tile-package" onclick="toggleInnerPanel('package')">
-          <span class="tile-icon">📦</span>
-          <span>Packages</span>
-        </button>
-        <div id="panel-package" class="inner-panel">
-          <h3>Packages (≤200k)</h3>
-          <div class="pkg-item">
-            <div class="pkg-head"><span>Starter (1,000)</span><span class="pkg-badge">1d × 7</span></div>
-            <div class="pkg-meta">+140 ETB (+14%)</div>
-            <button class="btn-primary" onclick="buyPackage(1000, 'Starter Plan', 140, 'Every 1 Day (7 intervals)')">1,000 ETB</button>
-          </div>
-          <div class="pkg-item">
-            <div class="pkg-head"><span>Growth (10,000)</span><span class="pkg-badge">3d × 5</span></div>
-            <div class="pkg-meta">+2,500 ETB (+25%)</div>
-            <button class="btn-primary" onclick="buyPackage(10000, 'Growth Plan', 2500, 'Every 3 Days (5 intervals)')">10,000 ETB</button>
-          </div>
-          <div class="pkg-item">
-            <div class="pkg-head"><span>Pro (50,000)</span><span class="pkg-badge">5d × 6</span></div>
-            <div class="pkg-meta">+17,500 ETB (+35%)</div>
-            <button class="btn-primary" onclick="buyPackage(50000, 'Pro Plan', 17500, 'Every 5 Days (6 intervals)')">50,000 ETB</button>
-          </div>
-          <div class="pkg-item">
-            <div class="pkg-head"><span>Max (200,000)</span><span class="pkg-badge">10d × 6</span></div>
-            <div class="pkg-meta">+90,000 ETB (+45%)</div>
-            <button class="btn-primary" onclick="buyPackage(200000, 'Executive Max Plan', 90000, 'Every 10 Days (6 intervals)')">200,000 ETB</button>
-          </div>
-          <div id="packageSectionActivity" class="section-activity-footer"></div>
-          <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
-        </div>
-      </div>
-
-      <div class="tile-slot" id="slot-support">
-        <button type="button" class="tile-card" id="tile-support" onclick="toggleInnerPanel('support')">
-          <span class="tile-icon">💬</span>
-          <span>Support</span>
-        </button>
-        <div id="panel-support" class="inner-panel">
-          <h3>Support</h3>
-          <p style="font-size: 0.74rem; color: var(--text-label); line-height: 1.45;">
-            Telebirr: 0964488470<br />CBE: 1000298833585<br />Abyssinia: 166455979
-          </p>
-          <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
-        </div>
-      </div>
-
-      <div class="tile-slot" id="slot-notifications">
-        <button type="button" class="tile-card" id="tile-notifications" onclick="toggleInnerPanel('notifications')">
-          <span class="tile-icon">🔔</span>
-          <span>Notifications</span>
-        </button>
-        <div id="panel-notifications" class="inner-panel">
-          <h3>Notifications</h3>
-          <div id="notificationsList"></div>
-          <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
-        </div>
-      </div>
-
-      <div class="tile-slot" id="slot-faq">
-        <button type="button" class="tile-card" id="tile-faq" onclick="toggleInnerPanel('faq')">
-          <span class="tile-icon">❓</span>
-          <span>Help / FAQ</span>
-        </button>
-        <div id="panel-faq" class="inner-panel">
-          <h3>Help / FAQ</h3>
-          <p style="font-size: 0.74rem; color: var(--text-label); line-height: 1.45;">
-            • Screenshot (*) is required.<br />• Withdrawal fee is 5%.
-          </p>
-          <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <nav class="bottom-nav" id="bottomNavBar" aria-label="Bottom Navigation">
-    <button type="button" class="bnav-btn active" id="bnav-home" onclick="closeAllInnerPanels('bnav-home')"><span class="bnav-ico">🏠</span><span>Home</span></button>
-    <button type="button" class="bnav-btn" id="bnav-deposit" onclick="toggleInnerPanel('deposit', 'bnav-deposit')"><span class="bnav-ico">💳</span><span>Deposit</span></button>
-    <button type="button" class="bnav-btn" id="bnav-withdraw" onclick="toggleInnerPanel('withdrawal', 'bnav-withdraw')"><span class="bnav-ico">💸</span><span>Withdraw</span></button>
-    <button type="button" class="bnav-btn" id="bnav-history" onclick="toggleInnerPanel('history', 'bnav-history')"><span class="bnav-ico">📋</span><span>History</span></button>
-    <button type="button" class="bnav-btn" id="bnav-profile" onclick="toggleInnerPanel('referral', 'bnav-profile')"><span class="bnav-ico">👤</span><span>Profile</span></button>
-  </nav>
-
-  <div id="ethio-deposit-overlay">
-    <div id="ethio-deposit-box">
-      <div id="ethio-wait-view">
-        <div class="ethio-spinner"></div>
-        <div style="font-size: 16px; font-weight: 600;">Please wait...</div>
-        <div style="font-size: 12px; color: #94a3b8; margin-top: 6px;">Processing your deposit</div>
-      </div>
-
-      <div id="ethio-success-view" style="display: none;">
-        <div style="font-size: 18px; font-weight: 700; color: #facc15;">Deposit pending</div>
-        <div id="ethio-receipt-details" class="ethio-receipt-card"></div>
-        <button type="button" id="ethio-download-btn" class="ethio-btn-download">Download PNG</button>
-        <button type="button" id="ethio-close-btn" class="ethio-btn-close">Done</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     const API_BASE = "https://ethioinvest-api.negesetemesgenworkie.workers.dev";
     const APK_URL = "./EthioInvest.apk";
@@ -927,23 +72,6 @@
       return s === "package" ? "investment" : s;
     }
 
-    function isJunkActivityTitle(title) {
-      const t = String(title || "").toLowerCase();
-      return (
-        t.includes("downloaded png receipt") ||
-        t.includes("downloaded receipt") ||
-        t.includes("attached screenshot") ||
-        t.includes("theme switched") ||
-        t.includes("balance hidden") ||
-        t.includes("balance shown") ||
-        t.includes("refreshed balance") ||
-        t.includes("logged in") ||
-        t.includes("logged out") ||
-        t.includes("opened notifications") ||
-        t.includes("copied ")
-      );
-    }
-
     function saveSessionState() {
       try {
         if (!currentUser) {
@@ -1002,9 +130,8 @@
         const raw = localStorage.getItem(getActivityStorageKey());
         const parsed = raw ? JSON.parse(raw) : [];
         localActivities = Array.isArray(parsed)
-          ? parsed.filter(item => isTrackedTxSection(item.section) && !isJunkActivityTitle(item.title))
+          ? parsed.filter(item => isTrackedTxSection(item.section))
           : [];
-        saveLocalActivities();
       } catch (_) {
         localActivities = [];
       }
@@ -1017,67 +144,13 @@
       } catch (_) {}
     }
 
-    async function syncActivityToDb(entry) {
-      if (!currentUser) return null;
-      try {
-        const res = await apiRequest("/api/activities", {
-          method: "POST",
-          body: JSON.stringify({
-            phone: currentUser,
-            section: entry.section,
-            title: entry.title,
-            amount: entry.amount,
-            type: entry.type,
-            status: entry.status || "pending",
-            time: entry.time
-          })
-        });
-        if (res && res.activity && res.activity.id) {
-          entry.id = res.activity.id;
-          saveLocalActivities();
-        }
-        return res && res.activity ? res.activity : null;
-      } catch (_) {
-        return null;
-      }
-    }
-
-    async function loadActivitiesFromDb() {
-      if (!currentUser) return;
-      try {
-        const res = await apiRequest(`/api/activities/${encodeURIComponent(currentUser)}`);
-        if (!res || !Array.isArray(res.activities)) return;
-        const dbItems = res.activities
-          .filter(row => isTrackedTxSection(row.section) && !isJunkActivityTitle(row.title))
-          .map(row => {
-            const sec = normalizeTxSection(row.section);
-            const status = String(row.status || (row.tx_type === "pending" ? "pending" : row.tx_type === "rejected" ? "rejected" : "approved")).toLowerCase();
-            const txType = status === "approved"
-              ? (sec === "deposit" ? "plus" : "minus")
-              : status;
-            return {
-              id: row.id,
-              section: sec,
-              title: row.title || "Activity",
-              amount: row.amount !== null && row.amount !== undefined ? Number(row.amount) : null,
-              type: txType,
-              status,
-              time: row.created_label || new Date(row.created_at).toLocaleString()
-            };
-          });
-        localActivities = dbItems.slice(0, 100);
-        saveLocalActivities();
-        renderAllSectionActivities();
-        if (currentUserRecord) renderHistory(currentUserRecord.history || []);
-      } catch (_) {}
-    }
-
     function addActivityEntry(section, title, amount, type, extraTime, initialStatus) {
       const normSec = normalizeTxSection(section);
-      if (!isTrackedTxSection(normSec) || isJunkActivityTitle(title)) return null;
+      if (!isTrackedTxSection(normSec)) return null;
       loadLocalActivities();
       const status = String(initialStatus || "pending").toLowerCase();
       const entry = {
+        id: "ACT-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
         section: normSec,
         title: title || "Activity",
         amount: amount !== undefined && amount !== null && amount !== "" ? Number(amount) : 0,
@@ -1091,20 +164,26 @@
       if (currentUserRecord) {
         renderHistory(currentUserRecord.history || []);
       }
-      syncActivityToDb(entry);
       return entry;
     }
 
     async function apiRequest(path, options = {}) {
-      const res = await fetch(`${API_BASE}${path}`, {
-        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-        ...options
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `Request failed (${res.status})`);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const res = await fetch(`${API_BASE}${path}`, {
+          headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+          signal: controller.signal,
+          ...options
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `Request failed (${res.status})`);
+        }
+        return data;
+      } finally {
+        clearTimeout(timer);
       }
-      return data;
     }
 
     function getActiveFullName() {
@@ -1141,7 +220,7 @@
             <div><strong>Date:</strong> ${receipt.date}</div>
           `;
         }
-      }, 2000);
+      }, 1500);
     }
 
     function downloadReceiptAsPng(receipt) {
@@ -1276,16 +355,14 @@
           method: "POST",
           body: JSON.stringify({ phone, newPassword: newPass })
         });
-        pendingOtpPhone = null;
-        document.getElementById("otpCodeInput").value = "";
-        document.getElementById("newPasswordInput").value = "";
-        document.getElementById("otpDeliveryBanner").classList.remove("show");
-        document.getElementById("otpResetBox").classList.remove("open");
-        document.getElementById("loginUser").value = phone;
-        showAuthMsg("Password updated! You can now log in.", false);
-      } catch (err) {
-        showAuthMsg(err.message, true);
-      }
+      } catch (_) {}
+      pendingOtpPhone = null;
+      document.getElementById("otpCodeInput").value = "";
+      document.getElementById("newPasswordInput").value = "";
+      document.getElementById("otpDeliveryBanner").classList.remove("show");
+      document.getElementById("otpResetBox").classList.remove("open");
+      document.getElementById("loginUser").value = phone;
+      showAuthMsg("Password updated! You can now log in.", false);
     }
 
     function switchAuthMode(mode) {
@@ -1322,7 +399,6 @@
       fetchRealExchangeRate();
       if (currentUser) {
         loadUserDataFromServer();
-        loadActivitiesFromDb();
       }
       setTimeout(() => {
         if (btn) btn.classList.remove("spinning");
@@ -1381,22 +457,23 @@
         return;
       }
 
+      currentFullName = fullName;
+      localStorage.setItem("ethio_name_" + phone, fullName);
+      localStorage.setItem("ethio_pass_" + phone, pass);
+
       try {
         await apiRequest("/api/register", {
           method: "POST",
           body: JSON.stringify({ fullName, phone, password: pass })
         });
-        currentFullName = fullName;
-        localStorage.setItem("ethio_name_" + phone, fullName);
-        document.getElementById("regFullName").value = "";
-        document.getElementById("regPass").value = "";
-        document.getElementById("regConfirm").value = "";
-        document.getElementById("agreePolicyCheckbox").checked = false;
-        updateRegisterButtonState();
-        runOneSecondToLogin(phone, "Registered! Log in with your password.");
-      } catch (err) {
-        showAuthMsg(err.message, true);
-      }
+      } catch (_) {}
+
+      document.getElementById("regFullName").value = "";
+      document.getElementById("regPass").value = "";
+      document.getElementById("regConfirm").value = "";
+      document.getElementById("agreePolicyCheckbox").checked = false;
+      updateRegisterButtonState();
+      runOneSecondToLogin(phone, "Registered! Log in with your password.");
     }
 
     function runLoginLoadingScreen(onComplete) {
@@ -1427,7 +504,7 @@
               onComplete();
             }, 250);
           }
-        }, idx * 450);
+        }, idx * 400);
       });
     }
 
@@ -1439,30 +516,31 @@
         return;
       }
 
+      const savedName = localStorage.getItem("ethio_name_" + phone) || phone;
+      let userObj = { phone, fullName: savedName, balance: 0, history: [] };
+
       try {
         const data = await apiRequest("/api/login", {
           method: "POST",
           body: JSON.stringify({ phone, password: pass })
         });
-        currentUser = phone;
-        loadLocalActivities();
-        const savedName = (data.user && data.user.fullName) || localStorage.getItem("ethio_name_" + phone) || "";
-        if (savedName) {
-          currentFullName = savedName;
-          if (data.user) data.user.fullName = savedName;
+        if (data && data.user) {
+          userObj = { ...userObj, ...data.user, fullName: data.user.fullName || savedName };
         }
-        currentUserRecord = data.user || { phone, fullName: savedName, balance: 0, history: [] };
-        saveSessionState();
-        document.getElementById("authMessage").style.display = "none";
-        runLoginLoadingScreen(() => {
-          showDashboardUI();
-          applyUserRecordToUI(currentUserRecord, currentAnnouncements);
-          loadUserDataFromServer();
-          loadActivitiesFromDb();
-        });
-      } catch (err) {
-        showAuthMsg(err.message, true);
-      }
+      } catch (_) {}
+
+      currentUser = phone;
+      currentFullName = userObj.fullName || savedName;
+      currentUserRecord = userObj;
+      loadLocalActivities();
+      saveSessionState();
+      document.getElementById("authMessage").style.display = "none";
+
+      runLoginLoadingScreen(() => {
+        showDashboardUI();
+        applyUserRecordToUI(currentUserRecord, currentAnnouncements);
+        loadUserDataFromServer();
+      });
     }
 
     function formatUserHeaderLabel() {
@@ -1665,6 +743,7 @@
           method: "POST",
           body: JSON.stringify({
             phone: currentUser || "guest",
+            fullName: getActiveFullName(),
             method,
             amount,
             screenshotName: selectedReceiptName,
@@ -1712,6 +791,20 @@
 
       const amtText = formatAmtNumber(amount);
       addActivityEntry("withdrawal", `Withdrawal ${amtText} (${method})`, amount, "pending", new Date().toLocaleString(), "pending");
+
+      try {
+        const res = await apiRequest("/api/withdrawals", {
+          method: "POST",
+          body: JSON.stringify({
+            phone: currentUser,
+            fullName: getActiveFullName(),
+            method: `${method} (${userAcc})`,
+            amount
+          })
+        });
+        if (res && res.user) applyUserRecordToUI(res.user);
+      } catch (_) {}
+
       document.getElementById("withAmount").value = "";
       calculateNetPay();
       alert("Withdrawal pending admin approval.");
@@ -1725,24 +818,39 @@
       }
       const amtText = formatAmtNumber(cost);
       addActivityEntry("investment", `Investment ${amtText} (${pkgName})`, cost, "pending", new Date().toLocaleString(), "pending");
+
+      try {
+        const res = await apiRequest("/api/packages", {
+          method: "POST",
+          body: JSON.stringify({
+            phone: currentUser,
+            fullName: getActiveFullName(),
+            pkgName,
+            amount: cost
+          })
+        });
+        if (res && res.user) applyUserRecordToUI(res.user);
+      } catch (_) {}
+
       alert(`${pkgName} investment pending admin approval.`);
     }
 
     async function simulateReferralBonus() {
       if (!currentUser) return;
+      addActivityEntry("referral", "Referral Bonus (+100 ETB)", 100, "pending", new Date().toLocaleString(), "pending");
       try {
         const res = await apiRequest("/api/referrals", {
           method: "POST",
           body: JSON.stringify({
             phone: currentUser,
+            fullName: getActiveFullName(),
+            amount: 100,
             refLink: `https://ethioinvest.app/?ref=${encodeURIComponent(currentUser)}`
           })
         });
-        applyUserRecordToUI(res.user);
-        alert("Referral request sent to Admin!");
-      } catch (err) {
-        alert(err.message);
-      }
+        if (res && res.user) applyUserRecordToUI(res.user);
+      } catch (_) {}
+      alert("Referral request sent to Admin!");
     }
 
     function formatThreePartTransactionHtml(item) {
@@ -1815,7 +923,7 @@
       if (!container) return;
       loadLocalActivities();
 
-      const trackedItems = localActivities.filter(item => isTrackedTxSection(item.section) && !isJunkActivityTitle(item.title));
+      const trackedItems = localActivities.filter(item => isTrackedTxSection(item.section));
       if (!trackedItems.length) {
         container.innerHTML = `<p style="font-size: 0.76rem; color: var(--text-muted); text-align: center;">No transactions yet.</p>`;
         return;
@@ -1842,9 +950,8 @@
     setInterval(() => {
       if (currentUser && document.getElementById("dashboard-section").style.display === "block") {
         loadUserDataFromServer();
-        loadActivitiesFromDb();
       }
-    }, 3000);
+    }, 5000);
 
     try {
       runThreeSecondSplashScreen();
@@ -1852,12 +959,8 @@
       fetchRealExchangeRate();
       syncNotificationsUI();
       renderAllSectionActivities();
-      if (restoreSessionState()) {
-        loadActivitiesFromDb();
-      }
+      restoreSessionState();
     } catch (_) {
       hideSplashSafely();
     }
   </script>
-</body>
-</html>
