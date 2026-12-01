@@ -254,6 +254,71 @@
     .exchange-rate-left { color: #fde047; font-weight: 700; }
     .exchange-rate-time { color: #cbd5e1; font-size: 0.7rem; }
 
+    /* 200 ETB Welcome Bonus Claim Card */
+    .welcome-bonus-card {
+      background: var(--bg-card);
+      border: 1px solid #22c55e;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .welcome-bonus-info strong {
+      display: block;
+      font-size: 0.88rem;
+      color: #4ade80;
+    }
+    .welcome-bonus-info span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .welcome-claim-btn {
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .welcome-claim-btn.claimed {
+      background: #334155;
+      color: #86efac;
+      cursor: default;
+    }
+    .bonus-celebration-banner {
+      display: none;
+      background: rgba(22, 163, 74, 0.16);
+      border: 1px solid #4ade80;
+      color: #86efac;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .bonus-celebration-banner.show {
+      display: block;
+    }
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 10050;
+      display: none;
+    }
+
     .tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 14px; }
     .tile-grid.single-active { grid-template-columns: 1fr; }
     .tile-slot { display: flex; flex-direction: column; gap: 8px; }
@@ -329,7 +394,8 @@
     .pkg-item { background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
     .pkg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-weight: 700; font-size: 0.82rem; gap: 4px; flex-wrap: wrap; }
     .pkg-badge { background: rgba(74, 222, 128, 0.15); color: #4ade80; padding: 2px 6px; border-radius: 6px; font-size: 0.68rem; }
-    .pkg-meta { font-size: 0.73rem; color: var(--text-muted); margin-bottom: 8px; line-height: 1.4; }
+    .pkg-meta { font-size: 0.73rem; color: var(--text-muted); margin-bottom: 8px; line-height: 1.45; }
+    .pkg-user-tip { font-size: 0.71rem; color: #38bdf8; margin-bottom: 8px; line-height: 1.35; }
 
     .tx-item {
       background: var(--bg-input); padding: 9px 10px; border-radius: 8px; margin-bottom: 7px;
@@ -443,6 +509,8 @@
   </style>
 </head>
 <body>
+
+  <canvas id="confettiCanvas"></canvas>
 
   <a
     id="gettingAppCornerBtn"
@@ -589,6 +657,18 @@
         <span class="exchange-rate-left" id="exchangeRateText">ETB Rate (1 USD) = 163.44 ETB</span>
         <span class="exchange-rate-time" id="rateUpdatedTime">Updated: --:--</span>
       </div>
+    </div>
+
+    <!-- 200 ETB Welcome Bonus Card -->
+    <div class="welcome-bonus-card" id="welcomeBonusCard">
+      <div class="welcome-bonus-info">
+        <strong>🎁 200 ETB Welcome Bonus</strong>
+        <span id="welcomeBonusSub">Tap Claim to add +200.00 ETB to your balance!</span>
+      </div>
+      <button type="button" class="welcome-claim-btn" id="claimWelcomeBonusBtn" onclick="claimWelcomeBonus200()">Claim 200 ETB</button>
+    </div>
+    <div class="bonus-celebration-banner" id="bonusCelebrationBanner">
+      🎉 Congratulations! +200.00 ETB Welcome Bonus has been added to your balance!
     </div>
 
     <div class="tile-grid" id="mainTileGrid">
@@ -761,26 +841,35 @@
         </button>
         <div id="panel-package" class="inner-panel">
           <h3>Packages (≤200k)</h3>
+
           <div class="pkg-item">
-            <div class="pkg-head"><span>Starter (1,000)</span><span class="pkg-badge">1d × 7</span></div>
-            <div class="pkg-meta">+140 ETB (+14%)</div>
-            <button class="btn-primary" onclick="buyPackage(1000, 'Starter Plan', 140, 'Every 1 Day (7 intervals)')">1,000 ETB</button>
+            <div class="pkg-head"><span>Starter (1,000 ETB)</span><span class="pkg-badge">7 Days • +14%</span></div>
+            <div class="pkg-meta">Profit: +140 ETB • Total Return: 1,140 ETB • Payout: Every 1 Day (7 intervals)</div>
+            <div class="pkg-user-tip">💡 Best for beginners starting with small capital and short 1-week lock-in.</div>
+            <button class="btn-primary" onclick="buyPackage(1000, 'Starter Plan', 140, 'Every 1 Day (7 intervals)')">Invest 1,000 ETB</button>
           </div>
+
           <div class="pkg-item">
-            <div class="pkg-head"><span>Growth (10,000)</span><span class="pkg-badge">3d × 5</span></div>
-            <div class="pkg-meta">+2,500 ETB (+25%)</div>
-            <button class="btn-primary" onclick="buyPackage(10000, 'Growth Plan', 2500, 'Every 3 Days (5 intervals)')">10,000 ETB</button>
+            <div class="pkg-head"><span>Growth (10,000 ETB)</span><span class="pkg-badge">15 Days • +25%</span></div>
+            <div class="pkg-meta">Profit: +2,500 ETB • Total Return: 12,500 ETB • Payout: Every 3 Days (5 intervals)</div>
+            <div class="pkg-user-tip">💡 Best balance of steady 3-day payouts and stronger medium-term growth.</div>
+            <button class="btn-primary" onclick="buyPackage(10000, 'Growth Plan', 2500, 'Every 3 Days (5 intervals)')">Invest 10,000 ETB</button>
           </div>
+
           <div class="pkg-item">
-            <div class="pkg-head"><span>Pro (50,000)</span><span class="pkg-badge">5d × 6</span></div>
-            <div class="pkg-meta">+17,500 ETB (+35%)</div>
-            <button class="btn-primary" onclick="buyPackage(50000, 'Pro Plan', 17500, 'Every 5 Days (6 intervals)')">50,000 ETB</button>
+            <div class="pkg-head"><span>Pro (50,000 ETB)</span><span class="pkg-badge">30 Days • +35%</span></div>
+            <div class="pkg-meta">Profit: +17,500 ETB • Total Return: 67,500 ETB • Payout: Every 5 Days (6 intervals)</div>
+            <div class="pkg-user-tip">💡 Designed for active investors seeking higher monthly yield with 5-day intervals.</div>
+            <button class="btn-primary" onclick="buyPackage(50000, 'Pro Plan', 17500, 'Every 5 Days (6 intervals)')">Invest 50,000 ETB</button>
           </div>
+
           <div class="pkg-item">
-            <div class="pkg-head"><span>Max (200,000)</span><span class="pkg-badge">10d × 6</span></div>
-            <div class="pkg-meta">+90,000 ETB (+45%)</div>
-            <button class="btn-primary" onclick="buyPackage(200000, 'Executive Max Plan', 90000, 'Every 10 Days (6 intervals)')">200,000 ETB</button>
+            <div class="pkg-head"><span>Max (200,000 ETB)</span><span class="pkg-badge">60 Days • +45%</span></div>
+            <div class="pkg-meta">Profit: +90,000 ETB • Total Return: 290,000 ETB • Payout: Every 10 Days (6 intervals)</div>
+            <div class="pkg-user-tip">💡 Highest return tier for larger capital with structured 10-day reward cycles.</div>
+            <button class="btn-primary" onclick="buyPackage(200000, 'Executive Max Plan', 90000, 'Every 10 Days (6 intervals)')">Invest 200,000 ETB</button>
           </div>
+
           <div id="packageSectionActivity" class="section-activity-footer"></div>
           <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
         </div>
@@ -873,6 +962,7 @@
     let pendingOtpPhone = null;
     let lastReceipt = null;
     let localActivities = [];
+    let isClaimingBonus = false;
 
     async function sbFetch(path, options = {}) {
       const res = await fetch(`${SUPABASE_URL}/rest/v1${path}`, {
@@ -963,6 +1053,171 @@
       const s = String(section || "").toLowerCase();
       if (s === "package") return "investment";
       return s;
+    }
+
+    function getBonusClaimStorageKey(phone) {
+      return "ethioinvest_welcome_200_claimed_" + (phone || currentUser || "guest");
+    }
+
+    function hasClaimedWelcomeBonus() {
+      const phone = currentUser || (currentUserRecord && currentUserRecord.phone);
+      if (!phone) return false;
+      if (localStorage.getItem(getBonusClaimStorageKey(phone)) === "1") return true;
+      if (currentUserRecord && Number(currentUserRecord.bonus || 0) >= 200) return true;
+      return false;
+    }
+
+    function syncWelcomeBonusUI() {
+      const btn = document.getElementById("claimWelcomeBonusBtn");
+      const sub = document.getElementById("welcomeBonusSub");
+      const claimed = hasClaimedWelcomeBonus();
+      if (btn) {
+        if (claimed) {
+          btn.innerText = "Claimed";
+          btn.classList.add("claimed");
+          btn.disabled = true;
+        } else {
+          btn.innerText = "Claim 200 ETB";
+          btn.classList.remove("claimed");
+          btn.disabled = false;
+        }
+      }
+      if (sub) {
+        sub.innerText = claimed
+          ? "You have claimed your +200.00 ETB welcome bonus!"
+          : "Tap Claim to add +200.00 ETB to your balance!";
+      }
+    }
+
+    function launchFlowerConfettiBurst() {
+      const canvas = document.getElementById("confettiCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      canvas.style.display = "block";
+
+      const colors = ["#4ade80", "#38bdf8", "#facc15", "#f472b6", "#fb923c", "#a78bfa"];
+      const petals = Array.from({ length: 95 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.4,
+        r: 4 + Math.random() * 6,
+        vx: (Math.random() - 0.5) * 3.2,
+        vy: 2.2 + Math.random() * 4.2,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.16,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        isCircle: Math.random() > 0.45
+      }));
+
+      const start = performance.now();
+      const duration = 2600;
+
+      function frame(now) {
+        const elapsed = now - start;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        petals.forEach(p => {
+          p.x += p.vx + Math.sin(elapsed * 0.004 + p.rot) * 0.6;
+          p.y += p.vy;
+          p.rot += p.vRot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          if (p.isCircle) {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.r * 0.75, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r);
+          }
+          ctx.restore();
+        });
+
+        if (elapsed < duration) {
+          requestAnimationFrame(frame);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          canvas.style.display = "none";
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    async function claimWelcomeBonus200() {
+      if (!currentUser || isClaimingBonus) return;
+      if (hasClaimedWelcomeBonus()) {
+        syncWelcomeBonusUI();
+        return;
+      }
+
+      isClaimingBonus = true;
+      const btn = document.getElementById("claimWelcomeBonusBtn");
+      const banner = document.getElementById("bonusCelebrationBanner");
+      if (btn) {
+        btn.innerText = "Claiming...";
+        btn.disabled = true;
+      }
+
+      try {
+        const userId = await ensureUserId();
+        const currentBal = Number((currentUserRecord && currentUserRecord.balance) || 0);
+        const newBal = Number((currentBal + 200).toFixed(2));
+        const currentBonus = Number((currentUserRecord && currentUserRecord.bonus) || 0);
+
+        await sbFetch(`/users?id=eq.${encodeURIComponent(userId)}`, {
+          method: "PATCH",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({
+            balance: newBal,
+            bonus: Number((currentBonus + 200).toFixed(2))
+          })
+        });
+
+        localStorage.setItem(getBonusClaimStorageKey(currentUser), "1");
+        if (currentUserRecord) {
+          currentUserRecord.balance = newBal;
+          currentUserRecord.bonus = Number((currentBonus + 200).toFixed(2));
+        }
+        saveSessionState();
+        renderBalanceText();
+        syncWelcomeBonusUI();
+
+        if (banner) banner.classList.add("show");
+        launchFlowerConfettiBurst();
+        await loadUserDataFromSupabase();
+      } catch (err) {
+        // Fallback if `bonus` column doesn't exist in table: update balance only
+        try {
+          const userId = await ensureUserId();
+          const currentBal = Number((currentUserRecord && currentUserRecord.balance) || 0);
+          const newBal = Number((currentBal + 200).toFixed(2));
+          await sbFetch(`/users?id=eq.${encodeURIComponent(userId)}`, {
+            method: "PATCH",
+            headers: { "Prefer": "return=representation" },
+            body: JSON.stringify({ balance: newBal })
+          });
+          localStorage.setItem(getBonusClaimStorageKey(currentUser), "1");
+          if (currentUserRecord) {
+            currentUserRecord.balance = newBal;
+          }
+          saveSessionState();
+          renderBalanceText();
+          syncWelcomeBonusUI();
+          if (banner) banner.classList.add("show");
+          launchFlowerConfettiBurst();
+        } catch (err2) {
+          alert("Bonus claim error: " + err2.message);
+          if (btn) {
+            btn.innerText = "Claim 200 ETB";
+            btn.disabled = false;
+          }
+        }
+      } finally {
+        isClaimingBonus = false;
+      }
     }
 
     function saveSessionState() {
@@ -1501,6 +1756,7 @@
       document.getElementById("bottomNavBar").classList.add("visible");
       document.getElementById("headerLogoutBtn").style.display = "inline-block";
       document.getElementById("headerUserSub").innerText = formatUserHeaderLabel();
+      syncWelcomeBonusUI();
       renderAllSectionActivities();
     }
 
@@ -1515,6 +1771,8 @@
       document.getElementById("headerUserSub").innerText = "Guest";
       document.getElementById("auth-section").style.display = "block";
       document.getElementById("loginPass").value = "";
+      const banner = document.getElementById("bonusCelebrationBanner");
+      if (banner) banner.classList.remove("show");
     }
 
     function syncNotificationsUI() {
@@ -1572,6 +1830,7 @@
         saveSessionState();
         document.getElementById("headerUserSub").innerText = formatUserHeaderLabel();
         renderBalanceText();
+        syncWelcomeBonusUI();
         document.getElementById("refLinkText").innerText = `https://ethioinvest.app/?ref=${encodeURIComponent(currentUser)}`;
         renderHistory(userObj.history || []);
       }
