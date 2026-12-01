@@ -93,12 +93,12 @@
       justify-content: center;
       padding: 24px;
       text-align: center;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.2s ease;
     }
     #app-launch-splash.hidden {
       opacity: 0;
       pointer-events: none;
-      display: none;
+      display: none !important;
     }
     .splash-card {
       width: 100%;
@@ -131,11 +131,10 @@
       margin-bottom: 10px;
     }
     .splash-bar-fill {
-      width: 0%;
+      width: 100%;
       height: 100%;
       background: linear-gradient(90deg, #0284c7, #38bdf8, #4ade80);
       border-radius: 999px;
-      transition: width 1.4s linear;
     }
     .splash-status {
       font-size: 0.8rem;
@@ -462,7 +461,7 @@
       <div class="splash-bar-track">
         <div class="splash-bar-fill" id="splashBarFill"></div>
       </div>
-      <div class="splash-status" id="splashStatusText">Loading app...</div>
+      <div class="splash-status" id="splashStatusText">Starting EthioInvest...</div>
     </div>
   </div>
 
@@ -764,22 +763,22 @@
           <div class="pkg-item">
             <div class="pkg-head"><span>Starter (1,000)</span><span class="pkg-badge">1d × 7</span></div>
             <div class="pkg-meta">+140 ETB (+14%)</div>
-            <button class="btn-primary" onclick="buyPackage(1000, 'Starter Plan')">1,000 ETB</button>
+            <button class="btn-primary" onclick="buyPackage(1000, 'Starter Plan', 140, 'Every 1 Day (7 intervals)')">1,000 ETB</button>
           </div>
           <div class="pkg-item">
             <div class="pkg-head"><span>Growth (10,000)</span><span class="pkg-badge">3d × 5</span></div>
             <div class="pkg-meta">+2,500 ETB (+25%)</div>
-            <button class="btn-primary" onclick="buyPackage(10000, 'Growth Plan')">10,000 ETB</button>
+            <button class="btn-primary" onclick="buyPackage(10000, 'Growth Plan', 2500, 'Every 3 Days (5 intervals)')">10,000 ETB</button>
           </div>
           <div class="pkg-item">
             <div class="pkg-head"><span>Pro (50,000)</span><span class="pkg-badge">5d × 6</span></div>
             <div class="pkg-meta">+17,500 ETB (+35%)</div>
-            <button class="btn-primary" onclick="buyPackage(50000, 'Pro Plan')">50,000 ETB</button>
+            <button class="btn-primary" onclick="buyPackage(50000, 'Pro Plan', 17500, 'Every 5 Days (6 intervals)')">50,000 ETB</button>
           </div>
           <div class="pkg-item">
             <div class="pkg-head"><span>Max (200,000)</span><span class="pkg-badge">10d × 6</span></div>
             <div class="pkg-meta">+90,000 ETB (+45%)</div>
-            <button class="btn-primary" onclick="buyPackage(200000, 'Executive Max Plan')">200,000 ETB</button>
+            <button class="btn-primary" onclick="buyPackage(200000, 'Executive Max Plan', 90000, 'Every 10 Days (6 intervals)')">200,000 ETB</button>
           </div>
           <div id="packageSectionActivity" class="section-activity-footer"></div>
           <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
@@ -874,11 +873,15 @@
     let localActivities = [];
 
     function hideSplashSafely() {
-      const splash = document.getElementById("app-launch-splash");
-      if (splash) splash.classList.add("hidden");
+      try {
+        const splash = document.getElementById("app-launch-splash");
+        if (splash) splash.classList.add("hidden");
+      } catch (_) {}
     }
 
-    setTimeout(hideSplashSafely, 1200);
+    window.addEventListener("error", hideSplashSafely);
+    window.addEventListener("unhandledrejection", hideSplashSafely);
+    setTimeout(hideSplashSafely, 700);
 
     function triggerAppDownload(event) {
       if (event) event.preventDefault();
@@ -895,28 +898,12 @@
         a.remove();
         setTimeout(() => {
           if (labelEl) labelEl.innerText = "Getting app";
-        }, 2000);
+        }, 2500);
       } catch (_) {}
     }
 
-    function runThreeSecondSplashScreen() {
-      const bar = document.getElementById("splashBarFill");
-      const status = document.getElementById("splashStatusText");
-      try {
-        requestAnimationFrame(() => {
-          if (bar) bar.style.width = "100%";
-        });
-        setTimeout(() => {
-          if (status) status.innerText = "Starting EthioInvest...";
-        }, 400);
-        setTimeout(hideSplashSafely, 900);
-      } catch (_) {
-        hideSplashSafely();
-      }
-    }
-
     function isTrackedTxSection(section) {
-      return ["deposit", "withdrawal", "investment", "package", "referral"].includes(String(section || "").toLowerCase());
+      return ["deposit", "withdrawal", "investment", "package"].includes(String(section || "").toLowerCase());
     }
 
     function normalizeTxSection(section) {
@@ -1021,7 +1008,7 @@
 
     async function apiRequest(path, options = {}) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 7000);
+      const timer = setTimeout(() => controller.abort(), 8000);
       try {
         const res = await fetch(`${API_BASE}${path}`, {
           headers: { "Content-Type": "application/json", ...(options.headers || {}) },
@@ -1072,7 +1059,7 @@
             <div><strong>Date:</strong> ${receipt.date}</div>
           `;
         }
-      }, 1200);
+      }, 1500);
     }
 
     function downloadReceiptAsPng(receipt) {
@@ -1277,7 +1264,7 @@
       setTimeout(() => {
         const pct = document.getElementById("regLoaderPercent");
         if (pct) pct.innerText = "100%";
-      }, 450);
+      }, 500);
       setTimeout(() => {
         if (loader) loader.classList.remove("active");
         isRegisteringRedirect = false;
@@ -1285,7 +1272,7 @@
         if (loginUserEl) loginUserEl.value = phoneToFill;
         switchAuthMode("login");
         showAuthMsg(successMsg, false);
-      }, 900);
+      }, 1000);
     }
 
     async function registerUser() {
@@ -1354,9 +1341,9 @@
               if (fillEl) fillEl.style.width = "25%";
               isLoggingIn = false;
               onComplete();
-            }, 200);
+            }, 250);
           }
-        }, idx * 300);
+        }, idx * 400);
       });
     }
 
@@ -1642,4 +1629,179 @@
       }
 
       const amtText = formatAmtNumber(amount);
-      addActivityEntry("withdrawal", `Withdrawal ${amtText} (${method})`, amount, "pending", new Date().toLocaleString(),
+      addActivityEntry("withdrawal", `Withdrawal ${amtText} (${method})`, amount, "pending", new Date().toLocaleString(), "pending");
+
+      try {
+        const res = await apiRequest("/api/withdrawals", {
+          method: "POST",
+          body: JSON.stringify({
+            phone: currentUser,
+            fullName: getActiveFullName(),
+            method: `${method} (${userAcc})`,
+            amount
+          })
+        });
+        if (res && res.user) applyUserRecordToUI(res.user);
+      } catch (_) {}
+
+      document.getElementById("withAmount").value = "";
+      calculateNetPay();
+      alert("Withdrawal pending admin approval.");
+    }
+
+    async function buyPackage(cost, pkgName) {
+      if (!currentUser) return;
+      if (Number(currentUserRecord?.balance || 0) < cost) {
+        alert("Insufficient balance.");
+        return;
+      }
+      const amtText = formatAmtNumber(cost);
+      addActivityEntry("investment", `Investment ${amtText} (${pkgName})`, cost, "pending", new Date().toLocaleString(), "pending");
+
+      try {
+        const res = await apiRequest("/api/packages", {
+          method: "POST",
+          body: JSON.stringify({
+            phone: currentUser,
+            fullName: getActiveFullName(),
+            pkgName,
+            amount: cost
+          })
+        });
+        if (res && res.user) applyUserRecordToUI(res.user);
+      } catch (_) {}
+
+      alert(`${pkgName} investment pending admin approval.`);
+    }
+
+    async function simulateReferralBonus() {
+      if (!currentUser) return;
+      addActivityEntry("referral", "Referral Bonus (+100 ETB)", 100, "pending", new Date().toLocaleString(), "pending");
+      try {
+        const res = await apiRequest("/api/referrals", {
+          method: "POST",
+          body: JSON.stringify({
+            phone: currentUser,
+            fullName: getActiveFullName(),
+            amount: 100,
+            refLink: `https://ethioinvest.app/?ref=${encodeURIComponent(currentUser)}`
+          })
+        });
+        if (res && res.user) applyUserRecordToUI(res.user);
+      } catch (_) {}
+      alert("Referral request sent to Admin!");
+    }
+
+    function formatThreePartTransactionHtml(item) {
+      const sec = normalizeTxSection(item.section);
+      const status = String(item.status || (item.type === "pending" ? "pending" : item.type === "rejected" ? "rejected" : "approved")).toLowerCase();
+      const amtText = formatAmtNumber(item.amount);
+
+      let rightHtml = "";
+      let bottomSuccessHtml = "";
+
+      if (status === "approved") {
+        if (sec === "deposit") {
+          rightHtml = `<span class="tx-plus">+${amtText}</span>`;
+          bottomSuccessHtml = `<div class="tx-sub-status tx-ok-deposit">Deposit successfully</div>`;
+        } else if (sec === "withdrawal") {
+          rightHtml = `<span class="tx-minus-blue">-${amtText}</span>`;
+          bottomSuccessHtml = `<div class="tx-sub-status tx-ok-withdrawal">Withdrawal successful</div>`;
+        } else {
+          rightHtml = `<span class="tx-minus-yellow">-${amtText}</span>`;
+          bottomSuccessHtml = `<div class="tx-sub-status tx-ok-investment">Investment successful</div>`;
+        }
+      } else if (status === "rejected") {
+        rightHtml = `<span class="tx-rejected">Rejected</span>`;
+      } else {
+        const pendingLabel =
+          sec === "deposit"
+            ? "Deposit pending"
+            : sec === "withdrawal"
+              ? "Withdrawal pending"
+              : "Investment pending";
+        rightHtml = `<span class="tx-pending">${pendingLabel}</span>`;
+      }
+
+      return `
+        <div class="tx-item">
+          <div>
+            <div>${item.title}</div>
+            <small style="color:var(--text-muted);">${item.time}</small>
+            ${bottomSuccessHtml}
+          </div>
+          ${rightHtml}
+        </div>
+      `;
+    }
+
+    function renderAllSectionActivities() {
+      loadLocalActivities();
+      const map = {
+        depositSectionActivity: { sec: "deposit", label: "Deposit Activity" },
+        withdrawalSectionActivity: { sec: "withdrawal", label: "Withdrawal Activity" },
+        packageSectionActivity: { sec: "investment", label: "Investment Activity" }
+      };
+
+      Object.keys(map).forEach(elId => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const { sec, label } = map[elId];
+        const items = localActivities.filter(a => normalizeTxSection(a.section) === sec);
+        el.innerHTML = `
+          <div class="section-activity-footer-title">${label} (${items.length})</div>
+          ${items.length
+            ? items.map(formatThreePartTransactionHtml).join("")
+            : `<p style="font-size: 0.72rem; color: var(--text-muted); text-align: center;">No transactions yet.</p>`}
+        `;
+      });
+    }
+
+    function renderHistory() {
+      const container = document.getElementById("historyList");
+      if (!container) return;
+      loadLocalActivities();
+
+      const trackedItems = localActivities.filter(item => isTrackedTxSection(item.section));
+      if (!trackedItems.length) {
+        container.innerHTML = `<p style="font-size: 0.76rem; color: var(--text-muted); text-align: center;">No transactions yet.</p>`;
+        return;
+      }
+      container.innerHTML = trackedItems.map(formatThreePartTransactionHtml).join("");
+    }
+
+    function copyReplaceSign(btnEl, textToCopy) {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(textToCopy).catch(() => {});
+      if (btnEl._copyTimer) clearTimeout(btnEl._copyTimer);
+      btnEl.innerText = "copied";
+      btnEl.classList.add("is-copied");
+      btnEl._copyTimer = setTimeout(() => {
+        btnEl.innerText = "⧉";
+        btnEl.classList.remove("is-copied");
+      }, 1400);
+    }
+
+    function copyReferralReplaceSign(btnEl) {
+      const linkEl = document.getElementById("refLinkText");
+      if (linkEl) copyReplaceSign(btnEl, linkEl.innerText);
+    }
+
+    setInterval(() => {
+      if (currentUser && document.getElementById("dashboard-section").style.display === "block") {
+        loadUserDataFromServer();
+      }
+    }, 5000);
+
+    try {
+      updateRegisterButtonState();
+      fetchRealExchangeRate();
+      syncNotificationsUI();
+      renderAllSectionActivities();
+      restoreSessionState();
+    } catch (_) {
+    } finally {
+      hideSplashSafely();
+    }
+  </script>
+</body>
+</html>
