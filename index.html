@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -855,7 +854,8 @@
   </div>
 
   <script>
-    const API_BASE = "https://ethioereal-miniapp.negesetemesgenworkie.workers.dev";
+    const SUPABASE_URL = "https://kapwiskjlgyeasnwnefp.supabase.co";
+    const SUPABASE_KEY = "Sb_publishable_9JZ1nk850ViGltxq28f2Ag_d3XEb1Xr";
     const APK_URL = "./EthioInvest.apk";
     const SESSION_STORAGE_KEY = "ethioinvest_active_session_v1";
 
@@ -873,6 +873,42 @@
     let pendingOtpPhone = null;
     let lastReceipt = null;
     let localActivities = [];
+
+    async function sbFetch(path, options = {}) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1${path}`, {
+        ...options,
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": `Bearer ${SUPABASE_KEY}`,
+          "Content-Type": "application/json",
+          ...(options.headers || {})
+        }
+      });
+      const text = await res.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch (_) {
+        data = text;
+      }
+      if (!res.ok) {
+        const msg = (data && (data.message || data.error)) || `Supabase error (${res.status})`;
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    async function hashPassword(password) {
+      const enc = new TextEncoder().encode(String(password));
+      const buf = await crypto.subtle.digest("SHA-256", enc);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function makeReferralCode(phone) {
+      const clean = String(phone || "").replace(/[^a-zA-Z0-9]/g, "");
+      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+      return `ETHIO_${clean}_${rand}`;
+    }
 
     function triggerAppDownload(event) {
       if (event) event.preventDefault();
@@ -920,29 +956,13 @@
     }
 
     function isTrackedTxSection(section) {
-      return ["deposit", "withdrawal", "investment", "package"].includes(String(section || "").toLowerCase());
+      return ["deposit", "withdrawal", "investment", "package", "referral_bonus"].includes(String(section || "").toLowerCase());
     }
 
     function normalizeTxSection(section) {
       const s = String(section || "").toLowerCase();
-      return s === "package" ? "investment" : s;
-    }
-
-    function isJunkActivityTitle(title) {
-      const t = String(title || "").toLowerCase();
-      return (
-        t.includes("downloaded png receipt") ||
-        t.includes("downloaded receipt") ||
-        t.includes("attached screenshot") ||
-        t.includes("theme switched") ||
-        t.includes("balance hidden") ||
-        t.includes("balance shown") ||
-        t.includes("refreshed balance") ||
-        t.includes("logged in") ||
-        t.includes("logged out") ||
-        t.includes("opened notifications") ||
-        t.includes("copied ")
-      );
+      if (s === "package") return "investment";
+      return s;
     }
 
     function saveSessionState() {
@@ -973,10 +993,9 @@
           balance: 0,
           history: []
         };
-        loadLocalActivities();
         showDashboardUI();
         applyUserRecordToUI(currentUserRecord, currentAnnouncements);
-        loadUserDataFromServer();
+        loadUserDataFromSupabase();
         return true;
       } catch (_) {
         return false;
@@ -1002,10 +1021,7 @@
       try {
         const raw = localStorage.getItem(getActivityStorageKey());
         const parsed = raw ? JSON.parse(raw) : [];
-        localActivities = Array.isArray(parsed)
-          ? parsed.filter(item => isTrackedTxSection(item.section) && !isJunkActivityTitle(item.title))
-          : [];
-        saveLocalActivities();
+        localActivities = Array.isArray(parsed) ? parsed : [];
       } catch (_) {
         localActivities = [];
       }
@@ -1018,94 +1034,62 @@
       } catch (_) {}
     }
 
-    async function syncActivityToDb(entry) {
-      if (!currentUser) return null;
-      try {
-        const res = await apiRequest("/api/activities", {
-          method: "POST",
-          body: JSON.stringify({
-            phone: currentUser,
-            section: entry.section,
-            title: entry.title,
-            amount: entry.amount,
-            type: entry.type,
-            status: entry.status || "pending",
-            time: entry.time
-          })
-        });
-        if (res && res.activity && res.activity.id) {
-          entry.id = res.activity.id;
-          saveLocalActivities();
-        }
-        return res && res.activity ? res.activity : null;
-      } catch (_) {
-        return null;
-      }
-    }
-
-    async function loadActivitiesFromDb() {
+    async function loadUserDataFromSupabase() {
       if (!currentUser) return;
       try {
-        const res = await apiRequest(`/api/activities/${encodeURIComponent(currentUser)}`);
-        if (!res || !Array.isArray(res.activities)) return;
-        const dbItems = res.activities
-          .filter(row => isTrackedTxSection(row.section) && !isJunkActivityTitle(row.title))
-          .map(row => {
-            const sec = normalizeTxSection(row.section);
-            const status = String(row.status || (row.tx_type === "pending" ? "pending" : row.tx_type === "rejected" ? "rejected" : "approved")).toLowerCase();
-            const txType = status === "approved"
-              ? (sec === "deposit" ? "plus" : "minus")
-              : status;
-            return {
-              id: row.id,
-              section: sec,
-              title: row.title || "Activity",
-              amount: row.amount !== null && row.amount !== undefined ? Number(row.amount) : null,
-              type: txType,
-              status,
-              time: row.created_label || new Date(row.created_at).toLocaleString()
-            };
-          });
-        localActivities = dbItems.slice(0, 100);
+        const users = await sbFetch(`/users?phone=eq.${encodeURIComponent(currentUser)}&select=*`);
+        if (!Array.isArray(users) || !users.length) return;
+        const u = users[0];
+
+        const txs = await sbFetch(`/transactions?user_id=eq.${encodeURIComponent(u.id)}&order=created_at.desc`);
+        const txList = Array.isArray(txs) ? txs : [];
+
+        const anns = await sbFetch(`/announcements?is_active=eq.true&order=created_at.desc`);
+        const annList = Array.isArray(anns) ? anns.map(a => ({
+          id: a.id,
+          message: `${a.title ? a.title + ": " : ""}${a.message}`,
+          time: new Date(a.created_at).toLocaleString()
+        })) : [];
+
+        localActivities = txList.map(row => {
+          const sec = normalizeTxSection(row.type);
+          const status = String(row.status || "pending").toLowerCase();
+          let title = "";
+          if (sec === "deposit") {
+            title = `Deposit ${formatAmtNumber(row.amount)} (${row.payment_method || "Bank"})`;
+          } else if (sec === "withdrawal") {
+            title = `Withdrawal ${formatAmtNumber(row.amount)} (${row.payment_method || "Bank"})`;
+          } else if (sec === "investment") {
+            title = `Investment ${formatAmtNumber(row.amount)} (${row.package_name || "Package"})`;
+          } else {
+            title = `Referral Bonus ${formatAmtNumber(row.amount)}`;
+          }
+          return {
+            id: row.id,
+            section: sec,
+            title,
+            amount: Number(row.amount || 0),
+            type: status === "approved" ? (sec === "deposit" || sec === "referral_bonus" ? "plus" : "minus") : status,
+            status,
+            time: new Date(row.created_at).toLocaleString()
+          };
+        });
         saveLocalActivities();
-        renderAllSectionActivities();
-        if (currentUserRecord) renderHistory(currentUserRecord.history || []);
+
+        const updatedUser = {
+          id: u.id,
+          phone: u.phone,
+          fullName: u.full_name || currentFullName || u.phone,
+          balance: Number(u.balance || 0),
+          invested: Number(u.invested || 0),
+          bonus: Number(u.bonus || 0),
+          referralCode: u.referral_code,
+          history: localActivities,
+          seenAnnouncementIds: (currentUserRecord && currentUserRecord.seenAnnouncementIds) || []
+        };
+
+        applyUserRecordToUI(updatedUser, annList);
       } catch (_) {}
-    }
-
-    function addActivityEntry(section, title, amount, type, extraTime, initialStatus) {
-      const normSec = normalizeTxSection(section);
-      if (!isTrackedTxSection(normSec) || isJunkActivityTitle(title)) return null;
-      loadLocalActivities();
-      const status = String(initialStatus || "pending").toLowerCase();
-      const entry = {
-        section: normSec,
-        title: title || "Activity",
-        amount: amount !== undefined && amount !== null && amount !== "" ? Number(amount) : 0,
-        type: status === "approved" ? (type || (normSec === "deposit" ? "plus" : "minus")) : status,
-        status,
-        time: extraTime || new Date().toLocaleString()
-      };
-      localActivities.unshift(entry);
-      saveLocalActivities();
-      renderAllSectionActivities();
-      if (currentUserRecord) {
-        renderHistory(currentUserRecord.history || []);
-      }
-      syncActivityToDb(entry);
-      return entry;
-    }
-
-    async function apiRequest(path, options = {}) {
-      const res = await fetch(`${API_BASE}${path}`, {
-        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-        ...options
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `Request failed (${res.status})`);
-      }
-      return data;
     }
 
     function getActiveFullName() {
@@ -1273,10 +1257,15 @@
         return;
       }
       try {
-        await apiRequest("/api/reset-password", {
-          method: "POST",
-          body: JSON.stringify({ phone, newPassword: newPass })
+        const passHash = await hashPassword(newPass);
+        const updated = await sbFetch(`/users?phone=eq.${encodeURIComponent(phone)}`, {
+          method: "PATCH",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({ password_hash: passHash })
         });
+        if (!Array.isArray(updated) || !updated.length) {
+          throw new Error("Phone number not found.");
+        }
         pendingOtpPhone = null;
         document.getElementById("otpCodeInput").value = "";
         document.getElementById("newPasswordInput").value = "";
@@ -1322,8 +1311,7 @@
       if (btn) btn.classList.add("spinning");
       fetchRealExchangeRate();
       if (currentUser) {
-        loadUserDataFromServer();
-        loadActivitiesFromDb();
+        loadUserDataFromSupabase();
       }
       setTimeout(() => {
         if (btn) btn.classList.remove("spinning");
@@ -1383,10 +1371,32 @@
       }
 
       try {
-        await apiRequest("/api/register", {
+        const existing = await sbFetch(`/users?phone=eq.${encodeURIComponent(phone)}&select=id`);
+        if (Array.isArray(existing) && existing.length > 0) {
+          throw new Error("Phone number already registered.");
+        }
+
+        const passHash = await hashPassword(pass);
+        const refCode = makeReferralCode(phone);
+        const urlParams = new URLSearchParams(window.location.search);
+        const refBy = urlParams.get("ref") || null;
+
+        await sbFetch("/users", {
           method: "POST",
-          body: JSON.stringify({ fullName, phone, password: pass })
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({
+            full_name: fullName,
+            phone,
+            password_hash: passHash,
+            referral_code: refCode,
+            referred_by: refBy,
+            balance: 0,
+            invested: 0,
+            bonus: 0,
+            role: "user"
+          })
         });
+
         currentFullName = fullName;
         localStorage.setItem("ethio_name_" + phone, fullName);
         document.getElementById("regFullName").value = "";
@@ -1441,25 +1451,38 @@
       }
 
       try {
-        const data = await apiRequest("/api/login", {
-          method: "POST",
-          body: JSON.stringify({ phone, password: pass })
-        });
-        currentUser = phone;
-        loadLocalActivities();
-        const savedName = (data.user && data.user.fullName) || localStorage.getItem("ethio_name_" + phone) || "";
-        if (savedName) {
-          currentFullName = savedName;
-          if (data.user) data.user.fullName = savedName;
+        const users = await sbFetch(`/users?phone=eq.${encodeURIComponent(phone)}&select=*`);
+        if (!Array.isArray(users) || !users.length) {
+          throw new Error("Account not found. Please register first.");
         }
-        currentUserRecord = data.user || { phone, fullName: savedName, balance: 0, history: [] };
+        const u = users[0];
+        const passHash = await hashPassword(pass);
+        if (u.password_hash !== passHash && u.password_hash !== pass) {
+          throw new Error("Invalid phone or password.");
+        }
+
+        currentUser = phone;
+        const savedName = u.full_name || localStorage.getItem("ethio_name_" + phone) || phone;
+        currentFullName = savedName;
+        localStorage.setItem("ethio_name_" + phone, savedName);
+
+        currentUserRecord = {
+          id: u.id,
+          phone: u.phone,
+          fullName: savedName,
+          balance: Number(u.balance || 0),
+          invested: Number(u.invested || 0),
+          bonus: Number(u.bonus || 0),
+          referralCode: u.referral_code,
+          history: [],
+          seenAnnouncementIds: []
+        };
         saveSessionState();
         document.getElementById("authMessage").style.display = "none";
         runLoginLoadingScreen(() => {
           showDashboardUI();
           applyUserRecordToUI(currentUserRecord, currentAnnouncements);
-          loadUserDataFromServer();
-          loadActivitiesFromDb();
+          loadUserDataFromSupabase();
         });
       } catch (err) {
         showAuthMsg(err.message, true);
@@ -1559,14 +1582,6 @@
       renderAllSectionActivities();
     }
 
-    async function loadUserDataFromServer() {
-      if (!currentUser) return;
-      try {
-        const res = await apiRequest(`/api/user/${encodeURIComponent(currentUser)}`);
-        applyUserRecordToUI(res.user, res.announcements);
-      } catch (_) {}
-    }
-
     function closeAllInnerPanels(bnavId = "bnav-home") {
       document.getElementById("mainTileGrid").classList.remove("single-active");
       document.querySelectorAll(".tile-slot").forEach(slot => slot.classList.remove("hidden-slot"));
@@ -1637,6 +1652,15 @@
       return Number.isInteger(n) ? String(n) : n.toFixed(2);
     }
 
+    async function ensureUserId() {
+      if (currentUserRecord && currentUserRecord.id) return currentUserRecord.id;
+      if (!currentUser) throw new Error("Please login first.");
+      const users = await sbFetch(`/users?phone=eq.${encodeURIComponent(currentUser)}&select=id`);
+      if (!Array.isArray(users) || !users.length) throw new Error("User not found.");
+      currentUserRecord = { ...(currentUserRecord || {}), id: users[0].id };
+      return users[0].id;
+    }
+
     async function submitDeposit() {
       const method = document.getElementById("depMethod").value;
       const amount = parseFloat(document.getElementById("depAmount").value);
@@ -1658,22 +1682,29 @@
         date: new Date().toLocaleString()
       };
 
-      addActivityEntry("deposit", `Deposit ${amtText} (${method})`, amount, "pending", receiptObj.date, "pending");
       openDepositSpinnerAndReceipt(receiptObj);
 
       try {
-        const res = await apiRequest("/api/deposits", {
+        const userId = await ensureUserId();
+        await sbFetch("/transactions", {
           method: "POST",
+          headers: { "Prefer": "return=representation" },
           body: JSON.stringify({
-            phone: currentUser || "guest",
-            method,
+            user_id: userId,
+            type: "deposit",
             amount,
-            screenshotName: selectedReceiptName,
-            screenshotDataUrl: selectedReceiptDataUrl
+            fee: 0,
+            net_amount: amount,
+            payment_method: method,
+            account_details: method,
+            screenshot_url: selectedReceiptDataUrl,
+            status: "pending"
           })
         });
-        if (res && res.user) applyUserRecordToUI(res.user);
-      } catch (_) {}
+        await loadUserDataFromSupabase();
+      } catch (err) {
+        alert("Deposit error: " + err.message);
+      }
 
       document.getElementById("depAmount").value = "";
       clearPresetSelection();
@@ -1711,11 +1742,32 @@
         return;
       }
 
-      const amtText = formatAmtNumber(amount);
-      addActivityEntry("withdrawal", `Withdrawal ${amtText} (${method})`, amount, "pending", new Date().toLocaleString(), "pending");
-      document.getElementById("withAmount").value = "";
-      calculateNetPay();
-      alert("Withdrawal pending admin approval.");
+      const fee = Number((amount * 0.05).toFixed(2));
+      const netAmount = Number((amount - fee).toFixed(2));
+
+      try {
+        const userId = await ensureUserId();
+        await sbFetch("/transactions", {
+          method: "POST",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({
+            user_id: userId,
+            type: "withdrawal",
+            amount,
+            fee,
+            net_amount: netAmount,
+            payment_method: method,
+            account_details: userAcc,
+            status: "pending"
+          })
+        });
+        document.getElementById("withAmount").value = "";
+        calculateNetPay();
+        await loadUserDataFromSupabase();
+        alert("Withdrawal pending admin approval.");
+      } catch (err) {
+        alert("Withdrawal error: " + err.message);
+      }
     }
 
     async function buyPackage(cost, pkgName) {
@@ -1724,25 +1776,50 @@
         alert("Insufficient balance.");
         return;
       }
-      const amtText = formatAmtNumber(cost);
-      addActivityEntry("investment", `Investment ${amtText} (${pkgName})`, cost, "pending", new Date().toLocaleString(), "pending");
-      alert(`${pkgName} investment pending admin approval.`);
+
+      try {
+        const userId = await ensureUserId();
+        await sbFetch("/transactions", {
+          method: "POST",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({
+            user_id: userId,
+            type: "investment",
+            amount: cost,
+            fee: 0,
+            net_amount: cost,
+            package_name: pkgName,
+            status: "pending"
+          })
+        });
+        await loadUserDataFromSupabase();
+        alert(`${pkgName} investment pending admin approval.`);
+      } catch (err) {
+        alert("Investment error: " + err.message);
+      }
     }
 
     async function simulateReferralBonus() {
       if (!currentUser) return;
       try {
-        const res = await apiRequest("/api/referrals", {
+        const userId = await ensureUserId();
+        await sbFetch("/transactions", {
           method: "POST",
+          headers: { "Prefer": "return=representation" },
           body: JSON.stringify({
-            phone: currentUser,
-            refLink: `https://ethioinvest.app/?ref=${encodeURIComponent(currentUser)}`
+            user_id: userId,
+            type: "referral_bonus",
+            amount: 100,
+            fee: 0,
+            net_amount: 100,
+            account_details: `https://ethioinvest.app/?ref=${encodeURIComponent(currentUser)}`,
+            status: "pending"
           })
         });
-        applyUserRecordToUI(res.user);
-        alert("Referral request sent to Admin!");
+        await loadUserDataFromSupabase();
+        alert("Referral bonus request sent to Admin!");
       } catch (err) {
-        alert(err.message);
+        alert("Referral error: " + err.message);
       }
     }
 
@@ -1755,9 +1832,9 @@
       let bottomSuccessHtml = "";
 
       if (status === "approved") {
-        if (sec === "deposit") {
+        if (sec === "deposit" || sec === "referral_bonus") {
           rightHtml = `<span class="tx-plus">+${amtText}</span>`;
-          bottomSuccessHtml = `<div class="tx-sub-status tx-ok-deposit">Deposit successfully</div>`;
+          bottomSuccessHtml = `<div class="tx-sub-status tx-ok-deposit">${sec === "referral_bonus" ? "Bonus credited" : "Deposit successfully"}</div>`;
         } else if (sec === "withdrawal") {
           rightHtml = `<span class="tx-minus-blue">-${amtText}</span>`;
           bottomSuccessHtml = `<div class="tx-sub-status tx-ok-withdrawal">Withdrawal successful</div>`;
@@ -1773,7 +1850,9 @@
             ? "Deposit pending"
             : sec === "withdrawal"
               ? "Withdrawal pending"
-              : "Investment pending";
+              : sec === "referral_bonus"
+                ? "Bonus pending"
+                : "Investment pending";
         rightHtml = `<span class="tx-pending">${pendingLabel}</span>`;
       }
 
@@ -1816,7 +1895,7 @@
       if (!container) return;
       loadLocalActivities();
 
-      const trackedItems = localActivities.filter(item => isTrackedTxSection(item.section) && !isJunkActivityTitle(item.title));
+      const trackedItems = localActivities.filter(item => isTrackedTxSection(item.section));
       if (!trackedItems.length) {
         container.innerHTML = `<p style="font-size: 0.76rem; color: var(--text-muted); text-align: center;">No transactions yet.</p>`;
         return;
@@ -1842,10 +1921,9 @@
 
     setInterval(() => {
       if (currentUser && document.getElementById("dashboard-section").style.display === "block") {
-        loadUserDataFromServer();
-        loadActivitiesFromDb();
+        loadUserDataFromSupabase();
       }
-    }, 3000);
+    }, 4000);
 
     try {
       runThreeSecondSplashScreen();
@@ -1854,7 +1932,7 @@
       syncNotificationsUI();
       renderAllSectionActivities();
       if (restoreSessionState()) {
-        loadActivitiesFromDb();
+        loadUserDataFromSupabase();
       }
     } catch (_) {
       hideSplashSafely();
