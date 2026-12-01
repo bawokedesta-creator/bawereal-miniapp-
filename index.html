@@ -1041,7 +1041,7 @@
         if (!Array.isArray(users) || !users.length) return;
         const u = users[0];
 
-        const txs = await sbFetch(`/transactions?user_id=eq.${encodeURIComponent(u.id)}&order=created_at.desc`);
+        const txs = await sbFetch(`/transactions?user_id=eq.${encodeURIComponent(u.id)}&select=id,type,amount,fee,net_amount,payment_method,account_details,package_name,status,created_at&order=created_at.desc`);
         const txList = Array.isArray(txs) ? txs : [];
 
         const anns = await sbFetch(`/announcements?is_active=eq.true&order=created_at.desc`);
@@ -1623,6 +1623,39 @@
       }
     }
 
+    function compressImageDataUrl(rawDataUrl, callback) {
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const maxDim = 700;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressed = canvas.toDataURL("image/jpeg", 0.65);
+          callback(compressed);
+        } catch (_) {
+          callback(rawDataUrl);
+        }
+      };
+      img.onerror = function () {
+        callback(rawDataUrl);
+      };
+      img.src = rawDataUrl;
+    }
+
     function handleReceiptFile(inputEl) {
       const file = inputEl.files && inputEl.files[0];
       const nameSpan = document.getElementById("receiptFileName");
@@ -1638,11 +1671,13 @@
       if (nameSpan) nameSpan.innerText = file.name;
       const reader = new FileReader();
       reader.onload = function (e) {
-        selectedReceiptDataUrl = e.target.result;
-        if (previewImg) {
-          previewImg.src = e.target.result;
-          previewImg.style.display = "block";
-        }
+        compressImageDataUrl(e.target.result, function (compressedUrl) {
+          selectedReceiptDataUrl = compressedUrl;
+          if (previewImg) {
+            previewImg.src = compressedUrl;
+            previewImg.style.display = "block";
+          }
+        });
       };
       reader.readAsDataURL(file);
     }
@@ -1682,6 +1717,7 @@
         date: new Date().toLocaleString()
       };
 
+      const screenshotToSend = selectedReceiptDataUrl;
       openDepositSpinnerAndReceipt(receiptObj);
 
       try {
@@ -1697,7 +1733,7 @@
             net_amount: amount,
             payment_method: method,
             account_details: method,
-            screenshot_url: selectedReceiptDataUrl,
+            screenshot_url: screenshotToSend,
             status: "pending"
           })
         });
