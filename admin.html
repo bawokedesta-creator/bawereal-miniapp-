@@ -214,7 +214,7 @@
         pinLabel: "Admin PIN / Passcode (Default: 1234)", openPanelBtn: "Open Admin Dashboard",
         announceHeader: "Post Announcement to Users", postBtn: "Post",
         deleteUserBtn: "Delete", reviewTitle: "Full Activity Details & Screenshot", closeBtn: "Close",
-        emptyUser: "No registered users or activities yet.",
+        emptyUser: "No registered users yet.",
         emptyDeposit: "No deposit requests yet.",
         emptyWithdrawal: "No withdrawal requests yet.",
         emptyInvestment: "No investment package requests yet.",
@@ -226,7 +226,7 @@
         pinLabel: "የአድሚን ፒን (Default: 1234)", openPanelBtn: "አድሚን ፓነል ክፈት",
         announceHeader: "ለተጠቃሚዎች ማስታወቂያ ላክ", postBtn: "ላክ",
         deleteUserBtn: "Delete", reviewTitle: "ሙሉ የእንቅስቃሴ መረጃ እና Screenshot", closeBtn: "ዝጋ",
-        emptyUser: "እስካሁን የተመዘገበ ተጠቃሚ ወይም እንቅስቃሴ የለም።",
+        emptyUser: "እስካሁን የተመዘገበ ተጠቃሚ የለም።",
         emptyDeposit: "እስካሁን የተቀማጭ ገንዘብ (Deposit) ጥያቄ የለም።",
         emptyWithdrawal: "እስካሁን የገንዘብ ማውጫ (Withdrawal) ጥያቄ የለም።",
         emptyInvestment: "እስካሁን የኢንቨስትመንት ፓኬጅ ጥያቄ የለም።",
@@ -364,20 +364,8 @@
       `;
     }
 
-    function collapseRowsOnePerUser(rows) {
-      const byPhone = new Map();
-      rows.forEach(r => {
-        const phoneKey = String(r.username || "guest").trim();
-        if (!byPhone.has(phoneKey)) {
-          byPhone.set(phoneKey, r);
-        }
-      });
-      return Array.from(byPhone.values());
-    }
-
     function buildHourlyTableHtml(rows, usersMap, emptyText, includeDeleteCol = false, dynamicColTitle = "Current Activity") {
-      const collapsed = collapseRowsOnePerUser(rows);
-      if (!collapsed.length) {
+      if (!rows.length) {
         return `<div class="empty-msg">${emptyText}</div>`;
       }
       return `
@@ -395,7 +383,7 @@
               </tr>
             </thead>
             <tbody>
-              ${collapsed.map(r => {
+              ${rows.map(r => {
                 const uRec = (usersMap && usersMap[r.username]) || {};
                 const fullName = uRec.fullName || r.fullName || r.username;
                 const totalBal = Number(uRec.balance || 0).toFixed(2);
@@ -417,12 +405,49 @@
       `;
     }
 
+    function buildRegisteredUsersTableHtml(usersMap, emptyText) {
+      const userList = Object.values(usersMap || {});
+      if (!userList.length) {
+        return `<div class="empty-msg">${emptyText}</div>`;
+      }
+      return `
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Full Name</th>
+                <th>Phone Number</th>
+                <th>Total Balance</th>
+                <th>Invested</th>
+                <th>Bonus</th>
+                <th>Registered At</th>
+                <th>Delete</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${userList.map(u => `
+                <tr>
+                  <td><strong>${u.fullName}</strong></td>
+                  <td>${u.phone}</td>
+                  <td style="color:#38bdf8;font-weight:800;">${Number(u.balance || 0).toFixed(2)} ETB</td>
+                  <td style="color:#facc15;font-weight:700;">${Number(u.invested || 0).toFixed(2)} ETB</td>
+                  <td style="color:#4ade80;font-weight:700;">${Number(u.bonus || 0).toFixed(2)} ETB</td>
+                  <td>${u.createdAt || "-"}</td>
+                  <td><button type="button" class="btn-dark-del" onclick="deleteRegisteredUser('${u.phone}')">${i18n[adminLang].deleteUserBtn}</button></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
     async function syncAllData() {
       if (isSyncing) return;
       isSyncing = true;
       try {
         const usersRows = await sbFetch("/users?select=*&order=created_at.desc");
-        const txRows = await sbFetch("/transactions?select=*&order=created_at.desc");
+        const txRows = await sbFetch("/transactions?select=id,user_id,type,amount,fee,net_amount,payment_method,account_details,package_name,status,created_at&order=created_at.desc");
         const annRows = await sbFetch("/announcements?select=*&order=created_at.desc");
 
         const usersMap = {};
@@ -435,7 +460,8 @@
             fullName: u.full_name || u.phone,
             balance: Number(u.balance || 0),
             invested: Number(u.invested || 0),
-            bonus: Number(u.bonus || 0)
+            bonus: Number(u.bonus || 0),
+            createdAt: u.created_at ? new Date(u.created_at).toLocaleString() : "-"
           };
         });
 
@@ -457,7 +483,6 @@
             method: t.payment_method || "",
             accountDetails: t.account_details || "",
             pkgName: t.package_name || "",
-            screenshotDataUrl: t.screenshot_url || "",
             status: t.status || "pending",
             time: new Date(t.created_at).toLocaleString()
           };
@@ -503,40 +528,34 @@
       const colLabel = getCurrentColumnLabelForTab(activeAdminTab);
 
       if (activeAdminTab === "user") {
-        titleEl.innerText = "👤 User — Current Activity Table";
-        const allUserRows = [
-          ...(reqs.deposits || []).map(d => ({ ...d, kindKey: "deposit", detail: `Deposit (${d.method || "-"})` })),
-          ...(reqs.withdrawals || []).map(w => ({ ...w, kindKey: "withdrawal", detail: `Withdrawal (${w.method || "-"})` })),
-          ...(reqs.packages || []).map(p => ({ ...p, kindKey: "package", detail: `Investment (${p.pkgName || "-"})` })),
-          ...(reqs.referrals || []).map(r => ({ ...r, kindKey: "referral", detail: "Referral Bonus" }))
-        ];
-        contentEl.innerHTML = buildHourlyTableHtml(allUserRows, users, i18n[adminLang].emptyUser, true, colLabel);
+        titleEl.innerText = "👤 User — Registered Users List";
+        contentEl.innerHTML = buildRegisteredUsersTableHtml(users, i18n[adminLang].emptyUser);
         return;
       }
 
       if (activeAdminTab === "deposit") {
-        titleEl.innerText = "💳 Deposit — Current Deposit Table";
+        titleEl.innerText = "💳 Deposit — All Deposit Requests";
         const list = (reqs.deposits || []).map(d => ({ ...d, kindKey: "deposit", detail: `Deposit (${d.method || "-"})` }));
         contentEl.innerHTML = buildHourlyTableHtml(list, users, i18n[adminLang].emptyDeposit, false, colLabel);
         return;
       }
 
       if (activeAdminTab === "withdrawal") {
-        titleEl.innerText = "💸 Withdrawal — Current Withdrawal Table";
+        titleEl.innerText = "💸 Withdrawal — All Withdrawal Requests";
         const list = (reqs.withdrawals || []).map(w => ({ ...w, kindKey: "withdrawal", detail: `Withdrawal (${w.method || "-"})` }));
         contentEl.innerHTML = buildHourlyTableHtml(list, users, i18n[adminLang].emptyWithdrawal, false, colLabel);
         return;
       }
 
       if (activeAdminTab === "investment") {
-        titleEl.innerText = "📦 Investment — Current Investment Table";
+        titleEl.innerText = "📦 Investment — All Investment Requests";
         const list = (reqs.packages || []).map(p => ({ ...p, kindKey: "package", detail: `Investment (${p.pkgName || "-"})` }));
         contentEl.innerHTML = buildHourlyTableHtml(list, users, i18n[adminLang].emptyInvestment, false, colLabel);
         return;
       }
 
       if (activeAdminTab === "referral") {
-        titleEl.innerText = "👥 Referral — Current Referral Table";
+        titleEl.innerText = "👥 Referral — All Referral Requests";
         const list = (reqs.referrals || []).map(r => ({ ...r, kindKey: "referral", detail: "Referral Bonus" }));
         contentEl.innerHTML = buildHourlyTableHtml(list, users, i18n[adminLang].emptyReferral, false, colLabel);
       }
@@ -568,7 +587,7 @@
       }
     }
 
-    function reviewActivity(kind, id) {
+    async function reviewActivity(kind, id) {
       const reqs = latestAdminState.requests || {};
       const pool = [
         ...(reqs.deposits || []).map(x => ({ ...x, _k: "deposit" })),
@@ -592,14 +611,26 @@
       if (item.method) html += `<div><strong>Method:</strong> ${item.method}</div>`;
       if (item.accountDetails) html += `<div><strong>Account / Details:</strong> ${item.accountDetails}</div>`;
       if (typeof item.netPay !== "undefined") html += `<div><strong>Net Pay (5% fee):</strong> ${Number(item.netPay).toFixed(2)} ETB</div>`;
-      if (item.screenshotDataUrl) {
-        html += `<img src="${item.screenshotDataUrl}" class="modal-screenshot-img" alt="User Payment Screenshot" />`;
-      } else {
-        html += `<div style="margin-top:8px;color:#94a3b8;font-size:0.76rem;">No screenshot attached for this item.</div>`;
-      }
+      html += `<div id="reviewScreenshotSlot" style="margin-top:8px;color:#38bdf8;font-size:0.76rem;">Loading screenshot...</div>`;
 
       document.getElementById("reviewModalBody").innerHTML = html;
       document.getElementById("review-modal").classList.add("active");
+
+      try {
+        const rows = await sbFetch(`/transactions?id=eq.${encodeURIComponent(id)}&select=screenshot_url`);
+        const slot = document.getElementById("reviewScreenshotSlot");
+        if (!slot) return;
+        const shot = Array.isArray(rows) && rows[0] ? rows[0].screenshot_url : "";
+        if (shot) {
+          slot.innerHTML = `<img src="${shot}" class="modal-screenshot-img" alt="User Payment Screenshot" />`;
+        } else {
+          slot.style.color = "#94a3b8";
+          slot.innerText = "No screenshot attached for this item.";
+        }
+      } catch (_) {
+        const slot = document.getElementById("reviewScreenshotSlot");
+        if (slot) slot.innerText = "Could not load screenshot.";
+      }
     }
 
     function closeReviewModal() {
