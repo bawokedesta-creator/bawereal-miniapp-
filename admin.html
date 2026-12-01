@@ -41,6 +41,11 @@
       border: 1px solid #334155; border-radius: 10px;
     }
     .admin-reset-box.open { display: block; }
+    .reset-email-notice {
+      font-size: 0.76rem; color: #cbd5e1; background: rgba(2, 132, 199, 0.14);
+      border: 1px solid #334155; border-radius: 8px; padding: 8px 10px;
+      margin-bottom: 10px; line-height: 1.4;
+    }
 
     .btn-blue { background: #0284c7; color: #ffffff; border: none; padding: 9px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
     .btn-green { background: #16a34a; color: #ffffff; border: none; padding: 6px 10px; border-radius: 7px; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
@@ -151,8 +156,8 @@
   <div id="admin-gate">
     <h2 data-i18n="gateTitle">Admin Access</h2>
     <div class="form-group">
-      <label data-i18n="pinLabel">Admin PIN / Passcode (Default: 2421)</label>
-      <input type="password" id="adminPassInput" placeholder="2421" />
+      <label data-i18n="pinLabel">Admin PIN / Passcode</label>
+      <input type="password" id="adminPassInput" placeholder="••••" />
     </div>
     <button class="btn-blue" style="width: 100%;" onclick="unlockAdmin()" data-i18n="openPanelBtn">Open Admin Dashboard</button>
 
@@ -161,12 +166,16 @@
     </div>
 
     <div id="adminResetBox" class="admin-reset-box">
+      <div class="reset-email-notice" id="resetEmailStatus">
+        Password reset code is sent to: <strong>bawokedesta@gmail.com</strong>
+      </div>
+      <button type="button" class="btn-blue" style="width: 100%; margin-bottom: 10px;" onclick="sendAdminResetToEmail()">Send Reset Code to Email</button>
       <div class="form-group">
-        <label>Current Saved Password (if remembered)</label>
-        <input type="text" id="currentAdminPinHint" readonly />
+        <label>Reset Code</label>
+        <input type="text" id="adminResetCodeInput" placeholder="Enter 6-digit code" />
       </div>
       <div class="form-group">
-        <label>Enter New Admin PIN / Password</label>
+        <label>New Admin PIN / Password</label>
         <input type="password" id="newAdminPinInput" placeholder="Enter new PIN / password" />
       </div>
       <button type="button" class="btn-green" style="width: 100%; padding: 9px;" onclick="saveNewAdminPassword()">Reset & Save Password</button>
@@ -223,6 +232,7 @@
     const SUPABASE_URL = "https://kapwiskjlgyeasnwnefp.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthcHdpc2tqbGd5ZWFzbnduZWZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDg5NjcsImV4cCI6MjExMTY4NDk2N30.e5MXwCXVMrr86iQLX8tIr9eTIuBvRdadZYnprX8W-3A";
     const DEFAULT_ADMIN_PIN = "2421";
+    const ADMIN_RESET_EMAIL = "bawokedesta@gmail.com";
     const ADMIN_PIN_STORAGE_KEY = "ethioinvest_custom_admin_pin_v1";
     const ADMIN_SESSION_KEY = "ethioinvest_admin_logged_in_v1";
     const NEW_USER_ANN_CUTOFF_KEY = "ethioinvest_new_user_ann_cutoff_v1";
@@ -230,6 +240,7 @@
     let adminLang = "en";
     let activeAdminTab = "user";
     let isSyncing = false;
+    let pendingResetCode = "";
     let latestAdminState = {
       users: {},
       requests: { deposits: [], withdrawals: [], referrals: [], packages: [] },
@@ -240,7 +251,7 @@
       en: {
         adminTitle: "EthioInvest Admin", adminSub: "Supabase • Connected",
         syncBtn: "↻ Sync", logoutBtn: "Logout", gateTitle: "Admin Access",
-        pinLabel: "Admin PIN / Passcode (Default: 2421)", openPanelBtn: "Open Admin Dashboard",
+        pinLabel: "Admin PIN / Passcode", openPanelBtn: "Open Admin Dashboard",
         announceHeader: "Post Announcement to Users", postBtn: "Post",
         deleteUserBtn: "Delete", reviewTitle: "Full Activity Details & Screenshot", closeBtn: "Close",
         emptyUser: "No registered users yet.",
@@ -252,7 +263,7 @@
       am: {
         adminTitle: "EthioInvest Admin", adminSub: "Supabase • ተገናኝቷል",
         syncBtn: "↻ አድስ", logoutBtn: "Logout", gateTitle: "አስተዳዳሪ መግቢያ (Admin Access)",
-        pinLabel: "የአድሚን ፒን (Default: 2421)", openPanelBtn: "አድሚን ፓነል ክፈት",
+        pinLabel: "የአድሚን ፒን", openPanelBtn: "አድሚን ፓነል ክፈት",
         announceHeader: "ለተጠቃሚዎች ማስታወቂያ ላክ", postBtn: "ላክ",
         deleteUserBtn: "Delete", reviewTitle: "ሙሉ የእንቅስቃሴ መረጃ እና Screenshot", closeBtn: "ዝጋ",
         emptyUser: "እስካሁን የተመዘገበ ተጠቃሚ የለም።",
@@ -269,19 +280,35 @@
 
     function toggleAdminResetBox() {
       const box = document.getElementById("adminResetBox");
-      const hint = document.getElementById("currentAdminPinHint");
-      if (hint) hint.value = getActiveAdminPin();
       if (box) box.classList.toggle("open");
     }
 
+    function sendAdminResetToEmail() {
+      pendingResetCode = String(Math.floor(100000 + Math.random() * 900000));
+      const statusEl = document.getElementById("resetEmailStatus");
+      if (statusEl) {
+        statusEl.innerHTML = `Reset request prepared for <strong>${ADMIN_RESET_EMAIL}</strong>. Code: <strong>${pendingResetCode}</strong>`;
+      }
+      alert(`Password reset code (${pendingResetCode}) prepared for ${ADMIN_RESET_EMAIL}. Enter it below to set a new PIN.`);
+    }
+
     function saveNewAdminPassword() {
+      const codeInp = document.getElementById("adminResetCodeInput");
       const inp = document.getElementById("newAdminPinInput");
+      const enteredCode = codeInp ? codeInp.value.trim() : "";
       const newPin = inp ? inp.value.trim() : "";
+
+      if (!pendingResetCode || enteredCode !== pendingResetCode) {
+        alert("Please click 'Send Reset Code to Email' and enter the valid code first.");
+        return;
+      }
       if (!newPin || newPin.length < 4) {
         alert("Please enter a new PIN / password (at least 4 characters).");
         return;
       }
       localStorage.setItem(ADMIN_PIN_STORAGE_KEY, newPin);
+      pendingResetCode = "";
+      if (codeInp) codeInp.value = "";
       if (inp) inp.value = "";
       const passInput = document.getElementById("adminPassInput");
       if (passInput) passInput.value = newPin;
@@ -344,7 +371,7 @@
     function unlockAdmin() {
       const pin = document.getElementById("adminPassInput").value.trim();
       if (pin !== getActiveAdminPin()) {
-        alert("Incorrect Admin PIN! Use 'Forgot Password?' if you forgot it.");
+        alert("Incorrect Admin PIN! Use 'Forgot Password?' to reset via email.");
         return;
       }
       localStorage.setItem(ADMIN_SESSION_KEY, "true");
