@@ -4,7 +4,7 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type"
 };
 
-const STATE = {
+const MEMORY_STATE = {
   users: {},
   transactions: [],
   announcements: []
@@ -20,14 +20,52 @@ function jsonResponse(payload, status = 200) {
   });
 }
 
-function buildAdminStatePayload() {
+async function loadState(env) {
+  if (env && env.ETHIO_KV) {
+    const raw = await env.ETHIO_KV.get("ethioinvest_shared_state_v1");
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        return {
+          users: parsed.users || {},
+          transactions: parsed.transactions || [],
+          announcements: parsed.announcements || []
+        };
+      } catch (_) {}
+    }
+  }
+  return {
+    users: MEMORY_STATE.users,
+    transactions: MEMORY_STATE.transactions,
+    announcements: MEMORY_STATE.announcements
+  };
+}
+
+async function saveState(env, state) {
+  MEMORY_STATE.users = state.users || {};
+  MEMORY_STATE.transactions = state.transactions || [];
+  MEMORY_STATE.announcements = state.announcements || [];
+  if (env && env.ETHIO_KV) {
+    await env.ETHIO_KV.put("ethioinvest_shared_state_v1", JSON.stringify({
+      users: MEMORY_STATE.users,
+      transactions: MEMORY_STATE.transactions,
+      announcements: MEMORY_STATE.announcements
+    }));
+  }
+}
+
+function buildAdminStatePayload(state) {
   const deposits = [];
   const withdrawals = [];
   const packages = [];
   const referrals = [];
 
-  for (const tx of STATE.transactions) {
-    const u = STATE.users[tx.phone] || { fullName: tx.phone, phone: tx.phone, balance: 0 };
+  for (const tx of state.transactions || []) {
+    const u = (state.users && state.users[tx.phone]) || {
+      fullName: tx.phone,
+      phone: tx.phone,
+      balance: 0
+    };
     const base = {
       id: tx.id,
       username: tx.phone,
@@ -56,14 +94,14 @@ function buildAdminStatePayload() {
   }
 
   return {
-    users: STATE.users,
+    users: state.users || {},
     requests: { deposits, withdrawals, referrals, packages },
-    announcements: STATE.announcements
+    announcements: state.announcements || []
   };
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
@@ -72,8 +110,10 @@ export default {
     const path = url.pathname;
 
     if (path === "/api/health" && request.method === "GET") {
-      return jsonResponse({ ok: true, service: "ethioereal-miniapp" });
+      return jsonResponse({ ok: true, service: "ethioinvest-api" });
     }
+
+    const state = await loadState(env);
 
     if (path === "/api/register" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
@@ -83,10 +123,10 @@ export default {
       if (!fullName || !phone || !password) {
         return jsonResponse({ error: "Full name, phone, and password are required." }, 400);
       }
-      if (STATE.users[phone]) {
+      if (state.users[phone]) {
         return jsonResponse({ error: "Phone number already registered." }, 409);
       }
-      STATE.users[phone] = {
+      state.users[phone] = {
         phone,
         fullName,
         password,
@@ -94,14 +134,15 @@ export default {
         invested: 0,
         refBonus: 0
       };
-      return jsonResponse({ ok: true, user: STATE.users[phone] });
+      await saveState(env, state);
+      return jsonResponse({ ok: true, user: state.users[phone] });
     }
 
     if (path === "/api/login" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const phone = String(body.phone || "").trim();
       const password = String(body.password || "");
-      const u = STATE.users[phone];
+      const u = state.users[phone];
       if (!u || u.password !== password) {
         return jsonResponse({ error: "Invalid phone number or password." }, 401);
       }
@@ -112,22 +153,23 @@ export default {
       const body = await request.json().catch(() => ({}));
       const phone = String(body.phone || "").trim();
       const newPassword = String(body.newPassword || "");
-      if (!STATE.users[phone]) {
+      if (!state.users[phone]) {
         return jsonResponse({ error: "User not found." }, 404);
       }
-      STATE.users[phone].password = newPassword;
+      state.users[phone].password = newPassword;
+      await saveState(env, state);
       return jsonResponse({ ok: true });
     }
 
     const userMatch = path.match(/^\/api\/user\/([^/]+)$/);
     if (userMatch && request.method === "GET") {
       const phone = decodeURIComponent(userMatch[1]);
-      const u = STATE.users[phone] || { phone, fullName: phone, balance: 0, invested: 0, refBonus: 0 };
-      const history = STATE.transactions.filter(t => t.phone === phone);
+      const u = state.users[phone] || { phone, fullName: phone, balance: 0, invested: 0, refBonus: 0 };
+      const history = state.transactions.filter(t => t.phone === phone);
       return jsonResponse({
         ok: true,
         user: { ...u, history },
-        announcements: STATE.announcements
+        announcements: state.announcements
       });
     }
 
@@ -136,8 +178,8 @@ export default {
       const phone = String(body.phone || "").trim();
       if (!phone) return jsonResponse({ error: "Phone is required." }, 400);
 
-      if (!STATE.users[phone]) {
-        STATE.users[phone] = {
+      if (!state.users[phone]) {
+        state.users[phone] = {
           phone,
           fullName: String(body.fullName || phone),
           password: "user1234",
@@ -145,6 +187,8 @@ export default {
           invested: 0,
           refBonus: 0
         };
+      } else if (body.fullName && !state.users[phone].fullName) {
+        state.users[phone].fullName = String(body.fullName).trim();
       }
 
       const id = "TX-" + Date.now() + "-" + Math.floor(Math.random() * 10000);
@@ -152,7 +196,7 @@ export default {
       const amount = Number(body.amount || 0);
 
       if (path === "/api/deposits") {
-        STATE.transactions.unshift({
+        state.transactions.unshift({
           id,
           phone,
           kind: "deposit",
@@ -167,7 +211,7 @@ export default {
         });
       } else if (path === "/api/withdrawals") {
         const fee = amount * 0.05;
-        STATE.transactions.unshift({
+        state.transactions.unshift({
           id,
           phone,
           kind: "withdrawal",
@@ -179,7 +223,7 @@ export default {
           time
         });
       } else if (path === "/api/packages") {
-        STATE.transactions.unshift({
+        state.transactions.unshift({
           id,
           phone,
           kind: "package",
@@ -191,7 +235,7 @@ export default {
           time
         });
       } else if (path === "/api/referrals") {
-        STATE.transactions.unshift({
+        state.transactions.unshift({
           id,
           phone,
           kind: "referral",
@@ -204,11 +248,12 @@ export default {
         });
       }
 
-      return jsonResponse({ ok: true, id, user: STATE.users[phone] });
+      await saveState(env, state);
+      return jsonResponse({ ok: true, id, user: state.users[phone] });
     }
 
     if (path === "/api/admin/state" && request.method === "GET") {
-      return jsonResponse(buildAdminStatePayload());
+      return jsonResponse(buildAdminStatePayload(state));
     }
 
     if (path === "/api/admin/announcements" && request.method === "POST") {
@@ -216,7 +261,8 @@ export default {
       const message = String(body.message || "").trim();
       if (!message) return jsonResponse({ error: "Message is required." }, 400);
       const ann = { id: "ANN-" + Date.now(), message, time: new Date().toLocaleString() };
-      STATE.announcements.unshift(ann);
+      state.announcements.unshift(ann);
+      await saveState(env, state);
       return jsonResponse({ ok: true, id: ann.id });
     }
 
@@ -227,12 +273,12 @@ export default {
       const action = body.action === "approve" ? "approve" : "reject";
       const nextStatus = action === "approve" ? "approved" : "rejected";
 
-      const tx = STATE.transactions.find(t => String(t.id) === String(txId));
+      const tx = state.transactions.find(t => String(t.id) === String(txId));
       if (!tx) return jsonResponse({ error: "Transaction not found." }, 404);
 
       if (tx.status !== "approved" && tx.status !== "rejected") {
         tx.status = nextStatus;
-        const u = STATE.users[tx.phone];
+        const u = state.users[tx.phone];
         if (u && action === "approve") {
           const amt = Number(tx.amount || 0);
           if (tx.kind === "deposit") {
@@ -247,6 +293,7 @@ export default {
             u.invested = Number(u.invested || 0) + amt;
           }
         }
+        await saveState(env, state);
       }
       return jsonResponse({ ok: true, status: tx.status });
     }
@@ -254,15 +301,17 @@ export default {
     const delUserMatch = path.match(/^\/api\/admin\/users\/([^/]+)$/);
     if (delUserMatch && request.method === "DELETE") {
       const phone = decodeURIComponent(delUserMatch[1]);
-      delete STATE.users[phone];
-      STATE.transactions = STATE.transactions.filter(t => t.phone !== phone);
+      delete state.users[phone];
+      state.transactions = state.transactions.filter(t => t.phone !== phone);
+      await saveState(env, state);
       return jsonResponse({ ok: true });
     }
 
     const delTxMatch = path.match(/^\/api\/admin\/(deposits|withdrawals|packages|referrals)\/([^/]+)$/);
     if (delTxMatch && request.method === "DELETE") {
       const txId = decodeURIComponent(delTxMatch[2]);
-      STATE.transactions = STATE.transactions.filter(t => String(t.id) !== String(txId));
+      state.transactions = state.transactions.filter(t => String(t.id) !== String(txId));
+      await saveState(env, state);
       return jsonResponse({ ok: true });
     }
 
