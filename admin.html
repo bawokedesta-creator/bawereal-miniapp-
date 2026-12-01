@@ -334,7 +334,27 @@
       renderActiveSection(latestAdminState);
     }
 
-    function renderAmountWithStatusStyle(kindKey, item) {
+    // Pick one representative row per phone: newest pending request if any exists, otherwise newest row
+    function pickOneRowPerUser(rows) {
+      const rowsDesc = [...rows];
+      const byPhone = new Map();
+      rowsDesc.forEach(r => {
+        const phoneKey = String(r.username || "guest").trim();
+        const st = String(r.status || "pending").toLowerCase();
+        if (!byPhone.has(phoneKey)) {
+          byPhone.set(phoneKey, r);
+        } else {
+          const existing = byPhone.get(phoneKey);
+          const existingSt = String(existing.status || "pending").toLowerCase();
+          if (existingSt !== "pending" && st === "pending") {
+            byPhone.set(phoneKey, r);
+          }
+        }
+      });
+      return Array.from(byPhone.values());
+    }
+
+    function renderCurrentActionCell(kindKey, item) {
       const st = String(item.status || "pending").toLowerCase();
       const amt = Number(item.amount || 0).toFixed(2);
       if (st === "rejected") {
@@ -364,8 +384,9 @@
       `;
     }
 
-    function buildHourlyTableHtml(rows, usersMap, emptyText, includeDeleteCol = false, dynamicColTitle = "Current Activity") {
-      if (!rows.length) {
+    function buildSingleLinePerUserTableHtml(rows, usersMap, emptyText, includeDeleteCol = false, dynamicColTitle = "Current Deposit") {
+      const onePerUser = pickOneRowPerUser(rows);
+      if (!onePerUser.length) {
         return `<div class="empty-msg">${emptyText}</div>`;
       }
       return `
@@ -383,7 +404,7 @@
               </tr>
             </thead>
             <tbody>
-              ${rows.map(r => {
+              ${onePerUser.map(r => {
                 const uRec = (usersMap && usersMap[r.username]) || {};
                 const fullName = uRec.fullName || r.fullName || r.username;
                 const totalBal = Number(uRec.balance || 0).toFixed(2);
@@ -391,7 +412,7 @@
                   <tr>
                     <td><strong>${fullName}</strong></td>
                     <td>${r.username}</td>
-                    <td>${r.detail} • ${renderAmountWithStatusStyle(r.kindKey, r)}</td>
+                    <td>${renderCurrentActionCell(r.kindKey, r)}</td>
                     <td style="color:#38bdf8;font-weight:800;">${totalBal} ETB</td>
                     <td>${r.time || "-"}</td>
                     <td>${renderTableActionControls(r.kindKey, r)}</td>
@@ -513,10 +534,10 @@
       const users = st.users || {};
       const reqs = st.requests || {};
       document.getElementById("count-user").innerText = Object.keys(users).length;
-      document.getElementById("count-deposit").innerText = (reqs.deposits || []).length;
-      document.getElementById("count-withdrawal").innerText = (reqs.withdrawals || []).length;
-      document.getElementById("count-investment").innerText = (reqs.packages || []).length;
-      document.getElementById("count-referral").innerText = (reqs.referrals || []).length;
+      document.getElementById("count-deposit").innerText = pickOneRowPerUser(reqs.deposits || []).length;
+      document.getElementById("count-withdrawal").innerText = pickOneRowPerUser(reqs.withdrawals || []).length;
+      document.getElementById("count-investment").innerText = pickOneRowPerUser(reqs.packages || []).length;
+      document.getElementById("count-referral").innerText = pickOneRowPerUser(reqs.referrals || []).length;
       renderActiveSection(st);
     }
 
@@ -534,30 +555,30 @@
       }
 
       if (activeAdminTab === "deposit") {
-        titleEl.innerText = "💳 Deposit — All Deposit Requests";
+        titleEl.innerText = "💳 Deposit — One Line Per User";
         const list = (reqs.deposits || []).map(d => ({ ...d, kindKey: "deposit", detail: `Deposit (${d.method || "-"})` }));
-        contentEl.innerHTML = buildHourlyTableHtml(list, users, i18n[adminLang].emptyDeposit, false, colLabel);
+        contentEl.innerHTML = buildSingleLinePerUserTableHtml(list, users, i18n[adminLang].emptyDeposit, false, colLabel);
         return;
       }
 
       if (activeAdminTab === "withdrawal") {
-        titleEl.innerText = "💸 Withdrawal — All Withdrawal Requests";
+        titleEl.innerText = "💸 Withdrawal — One Line Per User";
         const list = (reqs.withdrawals || []).map(w => ({ ...w, kindKey: "withdrawal", detail: `Withdrawal (${w.method || "-"})` }));
-        contentEl.innerHTML = buildHourlyTableHtml(list, users, i18n[adminLang].emptyWithdrawal, false, colLabel);
+        contentEl.innerHTML = buildSingleLinePerUserTableHtml(list, users, i18n[adminLang].emptyWithdrawal, false, colLabel);
         return;
       }
 
       if (activeAdminTab === "investment") {
-        titleEl.innerText = "📦 Investment — All Investment Requests";
+        titleEl.innerText = "📦 Investment — One Line Per User";
         const list = (reqs.packages || []).map(p => ({ ...p, kindKey: "package", detail: `Investment (${p.pkgName || "-"})` }));
-        contentEl.innerHTML = buildHourlyTableHtml(list, users, i18n[adminLang].emptyInvestment, false, colLabel);
+        contentEl.innerHTML = buildSingleLinePerUserTableHtml(list, users, i18n[adminLang].emptyInvestment, false, colLabel);
         return;
       }
 
       if (activeAdminTab === "referral") {
-        titleEl.innerText = "👥 Referral — All Referral Requests";
+        titleEl.innerText = "👥 Referral — One Line Per User";
         const list = (reqs.referrals || []).map(r => ({ ...r, kindKey: "referral", detail: "Referral Bonus" }));
-        contentEl.innerHTML = buildHourlyTableHtml(list, users, i18n[adminLang].emptyReferral, false, colLabel);
+        contentEl.innerHTML = buildSingleLinePerUserTableHtml(list, users, i18n[adminLang].emptyReferral, false, colLabel);
       }
     }
 
