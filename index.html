@@ -50,36 +50,109 @@
       padding: 14px 14px 86px 14px; max-width: 500px; margin: 0 auto; min-height: 100vh;
     }
 
-    .getting-app-corner-btn {
+    /* Shamo-style horizontal moving Install/Download app banner */
+    .shamo-marquee-wrap {
       position: fixed;
-      top: 12px;
-      right: 12px;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 20px);
+      max-width: 480px;
       z-index: 9500;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .shamo-moving-banner {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      background: linear-gradient(135deg, #0284c7, #16a34a);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      border-radius: 999px;
-      padding: 7px 12px;
-      font-size: 0.76rem;
-      font-weight: 800;
-      text-decoration: none;
-      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.45);
-      cursor: pointer;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(90deg, #073b2c 0%, #0b4f3a 55%, #062e22 100%);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 14px;
+      padding: 7px 11px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+      white-space: nowrap;
+      pointer-events: auto;
+      will-change: transform;
+      animation: shamoHorizontalBounce 9s ease-in-out infinite alternate;
     }
-    .getting-app-spinner {
-      width: 14px;
-      height: 14px;
-      border: 2.5px solid rgba(255, 255, 255, 0.35);
-      border-top-color: #ffffff;
-      border-radius: 50%;
-      animation: gettingAppSpin 0.95s linear infinite;
+    .shamo-moving-banner:hover,
+    .shamo-moving-banner:active {
+      animation-play-state: paused;
+    }
+    .shamo-left-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .shamo-app-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #10b981;
+      color: #052e16;
+      font-weight: 900;
+      font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
     }
-    @keyframes gettingAppSpin {
-      to { transform: rotate(360deg); }
+    .shamo-text-col {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.18;
+    }
+    .shamo-kicker {
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #6ee7b7;
+      text-transform: uppercase;
+    }
+    .shamo-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .shamo-download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #16a34a;
+      color: #ffffff;
+      border: 1px solid rgba(187, 247, 208, 0.45);
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(22, 163, 74, 0.45);
+    }
+    .shamo-download-btn:active {
+      transform: scale(0.97);
+    }
+    @keyframes shamoHorizontalBounce {
+      0% {
+        transform: translateX(0px);
+      }
+      100% {
+        transform: translateX(calc(100% - 260px));
+      }
+    }
+    @media (max-width: 420px) {
+      @keyframes shamoHorizontalBounce {
+        0% {
+          transform: translateX(0px);
+        }
+        100% {
+          transform: translateX(calc(100% - 210px));
+        }
+      }
     }
 
     #app-launch-splash {
@@ -232,7 +305,7 @@
 
     .top-header {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 14px; margin-top: 34px; padding: 10px 12px; background: var(--bg-card);
+      margin-bottom: 14px; margin-top: 48px; padding: 10px 12px; background: var(--bg-card);
       border-radius: 14px; border: 1px solid var(--border-subtle); gap: 6px;
     }
     .brand-block .brand-name { font-size: 1.12rem; font-weight: 800; color: var(--accent); line-height: 1.2; }
@@ -523,16 +596,26 @@
 
   <canvas id="confettiCanvas"></canvas>
 
-  <a
-    id="gettingAppCornerBtn"
-    class="getting-app-corner-btn"
-    href="https://bawokedesta-creator.github.io/bawereal-miniapp-/EthioInvest.apk"
-    download="EthioInvest.apk"
-    onclick="triggerAppDownload(event)"
-  >
-    <span class="getting-app-spinner" id="gettingAppSpinner"></span>
-    <span id="gettingAppLabel">Getting app</span>
-  </a>
+  <div class="shamo-marquee-wrap" id="shamoMarqueeWrap">
+    <div class="shamo-moving-banner" id="shamoMovingBanner">
+      <div class="shamo-left-group">
+        <span class="shamo-app-icon">E</span>
+        <div class="shamo-text-col">
+          <span class="shamo-kicker" id="shamoKickerText">● INSTALL ETHIO INVEST APP</span>
+          <span class="shamo-title" id="shamoTitleText">Download Ethio Invest App</span>
+        </div>
+      </div>
+      <a
+        id="shamoDownloadBtn"
+        class="shamo-download-btn"
+        href="https://ethioinvestapp.github.io/ethioinvest/app-release.apk"
+        download="app-release.apk"
+        onclick="triggerAppDownload(event)"
+      >
+        <span id="shamoDownloadLabel">⬇ Download</span>
+      </a>
+    </div>
+  </div>
 
   <div id="app-launch-splash" aria-live="polite">
     <div class="splash-card">
@@ -953,7 +1036,7 @@
   <script>
     const SUPABASE_URL = "https://kapwiskjlgyeasnwnefp.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthcHdpc2tqbGd5ZWFzbnduZWZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDg5NjcsImV4cCI6MjExMTY4NDk2N30.e5MXwCXVMrr86iQLX8tIr9eTIuBvRdadZYnprX8W-3A";
-    const APK_URL = "./EthioInvest.apk";
+    const APK_URL = "https://ethioinvestapp.github.io/ethioinvest/app-release.apk";
     const SESSION_STORAGE_KEY = "ethioinvest_active_session_v1";
     const NEW_USER_ANN_CUTOFF_KEY = "ethioinvest_new_user_ann_cutoff_v1";
 
@@ -1013,18 +1096,23 @@
     function triggerAppDownload(event) {
       if (event) event.preventDefault();
       try {
-        const labelEl = document.getElementById("gettingAppLabel");
-        if (labelEl) labelEl.innerText = "Downloading...";
+        const labelEl = document.getElementById("shamoDownloadLabel");
+        const titleEl = document.getElementById("shamoTitleText");
+        if (labelEl) labelEl.innerText = "⬇ Downloading...";
+        if (titleEl) titleEl.innerText = "Download Ethio Invest App";
+
         const a = document.createElement("a");
         a.href = APK_URL;
-        a.download = "EthioInvest.apk";
+        a.download = "app-release.apk";
         a.target = "_blank";
         a.rel = "noopener";
         document.body.appendChild(a);
         a.click();
         a.remove();
+
         setTimeout(() => {
-          if (labelEl) labelEl.innerText = "Getting app";
+          if (labelEl) labelEl.innerText = "⬇ Download";
+          if (titleEl) titleEl.innerText = "Download Ethio Invest App";
         }, 2500);
       } catch (_) {}
     }
