@@ -1040,11 +1040,16 @@
     const APK_URL = "https://github.com/ethioinvestapp/ethioinvest/releases/download/v1.0/EthioInvest.apk";
     const SESSION_STORAGE_KEY = "ethioinvest_active_session_v1";
     const NEW_USER_ANN_CUTOFF_KEY = "ethioinvest_new_user_ann_cutoff_v1";
+    const DEFAULT_WELCOME_ANNOUNCEMENT = {
+      id: "welcome-ethioinvest-default",
+      message: "EthioInvest: Hello, Wellcome to Ethio Invest Platform",
+      time: new Date().toLocaleString()
+    };
 
     let currentUser = null;
     let currentFullName = "";
     let currentUserRecord = null;
-    let currentAnnouncements = [];
+    let currentAnnouncements = [DEFAULT_WELCOME_ANNOUNCEMENT];
     let exchangeRate = 163.44;
     let selectedReceiptName = "";
     let selectedReceiptDataUrl = "";
@@ -1057,6 +1062,12 @@
     let localActivities = [];
     let isClaimingBonus = false;
     let bonusGateTimer = null;
+
+    function ensureAnnouncementCutoffSet() {
+      if (!localStorage.getItem(NEW_USER_ANN_CUTOFF_KEY)) {
+        localStorage.setItem(NEW_USER_ANN_CUTOFF_KEY, new Date().toISOString());
+      }
+    }
 
     async function sbFetch(path, options = {}) {
       const res = await fetch(`${SUPABASE_URL}/rest/v1${path}`, {
@@ -1406,6 +1417,7 @@
     async function loadUserDataFromSupabase() {
       if (!currentUser) return;
       try {
+        ensureAnnouncementCutoffSet();
         const users = await sbFetch(`/users?phone=eq.${encodeURIComponent(currentUser)}&select=*`);
         if (!Array.isArray(users) || !users.length) return;
         const u = users[0];
@@ -1414,16 +1426,23 @@
         const txList = Array.isArray(txs) ? txs : [];
 
         const cutoff = localStorage.getItem(NEW_USER_ANN_CUTOFF_KEY);
+        const cutoffMs = cutoff ? new Date(cutoff).getTime() : 0;
         const anns = await sbFetch(`/announcements?is_active=eq.true&order=created_at.desc`);
         const filteredAnns = (Array.isArray(anns) ? anns : []).filter(a => {
-          if (!cutoff) return true;
-          return new Date(a.created_at).getTime() >= new Date(cutoff).getTime();
+          if (!a || !a.created_at) return false;
+          return new Date(a.created_at).getTime() >= cutoffMs;
         });
-        const annList = filteredAnns.map(a => ({
+
+        let annList = filteredAnns.map(a => ({
           id: a.id,
           message: `${a.title ? a.title + ": " : ""}${a.message}`,
           time: new Date(a.created_at).toLocaleString()
         }));
+
+        const hasWelcomeAnn = annList.some(a => String(a.message || "").toLowerCase().includes("wellcome to ethio invest platform") || String(a.message || "").toLowerCase().includes("welcome to ethio invest platform"));
+        if (!hasWelcomeAnn) {
+          annList = [DEFAULT_WELCOME_ANNOUNCEMENT, ...annList];
+        }
 
         localActivities = txList.map(row => {
           const sec = normalizeTxSection(row.type);
@@ -2348,6 +2367,7 @@
     }, 4000);
 
     try {
+      ensureAnnouncementCutoffSet();
       runThreeSecondSplashScreen();
       updateRegisterButtonState();
       fetchRealExchangeRate();
