@@ -1472,6 +1472,7 @@
       const phoneToRestore = deletedPhone || currentUser || "";
       if (phoneToRestore) {
         localStorage.removeItem("ethio_name_" + phoneToRestore);
+        localStorage.removeItem("ethio_email_" + phoneToRestore);
         localStorage.removeItem(getBonusClaimStorageKey(phoneToRestore));
         localStorage.removeItem("ethioinvest_activities_" + phoneToRestore);
       }
@@ -1589,7 +1590,7 @@
         const updatedUser = {
           id: u.id,
           phone: u.phone,
-          email: u.email || localStorage.getItem("ethio_email_" + u.phone) || "",
+          email: localStorage.getItem("ethio_email_" + u.phone) || "",
           fullName: u.full_name || currentFullName || u.phone,
           balance: Number(u.balance || 0),
           invested: Number(u.invested || 0),
@@ -1764,14 +1765,7 @@
         return;
       }
 
-      let targetEmail = emailInput || localStorage.getItem("ethio_email_" + phone) || "";
-      try {
-        const rows = await sbFetch(`/users?phone=eq.${encodeURIComponent(phone)}&select=id,email`);
-        if (Array.isArray(rows) && rows.length > 0 && rows[0].email) {
-          targetEmail = emailInput || rows[0].email;
-        }
-      } catch (_) {}
-
+      const targetEmail = emailInput || localStorage.getItem("ethio_email_" + phone) || "";
       if (!targetEmail || !targetEmail.includes("@")) {
         showAuthMsg("Please enter a valid email address for password reset!", true);
         return;
@@ -1796,9 +1790,9 @@
 
       if (banner) {
         banner.classList.add("show");
-        banner.innerHTML = `Password reset request prepared for <strong>${targetEmail}</strong>. Reset Code: <strong>${generatedCode}</strong> — <a href="mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent("EthioInvest Password Reset Code")}&body=${encodeURIComponent("Your EthioInvest password reset code is: " + generatedCode)}" style="color:var(--accent);font-weight:700;">Open Email App</a>`;
+        banner.innerHTML = `Password reset prepared for <strong>${targetEmail}</strong>. Code: <strong>${generatedCode}</strong> — <a href="mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent("EthioInvest Password Reset Code")}&body=${encodeURIComponent("Your EthioInvest password reset code is: " + generatedCode)}" style="color:var(--accent);font-weight:700;">Open Email App</a>`;
       }
-      showAuthMsg(`Reset code sent to ${targetEmail}.`, false);
+      showAuthMsg(`Reset code prepared for ${targetEmail}.`, false);
     }
 
     async function confirmOtpPasswordReset() {
@@ -1807,23 +1801,21 @@
       const otpInput = document.getElementById("otpCodeInput").value.trim();
       const newPass = document.getElementById("newPasswordInput").value;
       if (!pendingOtpPhone || phone !== pendingOtpPhone || !otpInput || (pendingOtpCode && otpInput !== pendingOtpCode) || !newPass || newPass.length < 4) {
-        showAuthMsg("Please enter a valid reset code from your email and new password!", true);
+        showAuthMsg("Please enter a valid reset code and new password!", true);
         return;
       }
       try {
         const passHash = await hashPassword(newPass);
-        const payload = { password_hash: passHash };
-        if (emailInput && emailInput.includes("@")) {
-          payload.email = emailInput;
-          localStorage.setItem("ethio_email_" + phone, emailInput);
-        }
         const updated = await sbFetch(`/users?phone=eq.${encodeURIComponent(phone)}`, {
           method: "PATCH",
           headers: { "Prefer": "return=representation" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ password_hash: passHash })
         });
         if (!Array.isArray(updated) || !updated.length) {
           throw new Error("Phone number not found.");
+        }
+        if (emailInput && emailInput.includes("@")) {
+          localStorage.setItem("ethio_email_" + phone, emailInput);
         }
         pendingOtpPhone = null;
         pendingOtpCode = null;
@@ -1832,7 +1824,7 @@
         document.getElementById("otpDeliveryBanner").classList.remove("show");
         document.getElementById("otpResetBox").classList.remove("open");
         document.getElementById("loginUser").value = phone;
-        showAuthMsg("Password updated via email verification! You can now log in.", false);
+        showAuthMsg("Password updated! You can now log in.", false);
       } catch (err) {
         showAuthMsg(err.message, true);
       }
@@ -1922,23 +1914,20 @@
         const urlParams = new URLSearchParams(window.location.search);
         const refBy = urlParams.get("ref") || null;
 
-        const bodyPayload = {
-          full_name: fullName,
-          phone,
-          password_hash: passHash,
-          referral_code: refCode,
-          referred_by: refBy,
-          balance: 0,
-          invested: 0,
-          bonus: 0,
-          role: "user"
-        };
-        if (email) bodyPayload.email = email;
-
         await sbFetch("/users", {
           method: "POST",
           headers: { "Prefer": "return=representation" },
-          body: JSON.stringify(bodyPayload)
+          body: JSON.stringify({
+            full_name: fullName,
+            phone,
+            password_hash: passHash,
+            referral_code: refCode,
+            referred_by: refBy,
+            balance: 0,
+            invested: 0,
+            bonus: 0,
+            role: "user"
+          })
         });
 
         currentFullName = fullName;
@@ -2011,12 +2000,11 @@
         const savedName = u.full_name || localStorage.getItem("ethio_name_" + phone) || phone;
         currentFullName = savedName;
         localStorage.setItem("ethio_name_" + phone, savedName);
-        if (u.email) localStorage.setItem("ethio_email_" + phone, u.email);
 
         currentUserRecord = {
           id: u.id,
           phone: u.phone,
-          email: u.email || localStorage.getItem("ethio_email_" + phone) || "",
+          email: localStorage.getItem("ethio_email_" + phone) || "",
           fullName: savedName,
           balance: Number(u.balance || 0),
           invested: Number(u.invested || 0),
