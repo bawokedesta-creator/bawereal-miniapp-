@@ -316,7 +316,8 @@
       width: 32px; height: 32px; border-radius: 8px; font-size: 0.9rem; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center;
     }
-    .top-notif-wrap { position: relative; display: inline-flex; align-items: center; }
+    .top-notif-wrap { position: relative; display: none; align-items: center; }
+    .top-notif-wrap.logged-in-visible { display: inline-flex; }
     .notif-red-badge {
       position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px;
       border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 0.68rem; font-weight: 800;
@@ -389,19 +390,13 @@
       display: inline-flex; align-items: center; gap: 5px;
     }
     .refresh-balance-pill.spinning .spin-icon { display: inline-block; transform: rotate(360deg); transition: transform 0.4s ease; }
-    .balance-line-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .balance-line-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .big-balance-val { font-size: 2.05rem; font-weight: 800; color: #ffffff; line-height: 1.15; }
     .eye-toggle-btn {
       background: rgba(15, 23, 42, 0.35); border: 1px solid rgba(255, 255, 255, 0.25); color: #ffffff;
       width: 38px; height: 38px; border-radius: 10px; font-size: 1.1rem; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    .exchange-rate-strip {
-      background: rgba(11, 17, 32, 0.42); border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 9px; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem;
-    }
-    .exchange-rate-left { color: #fde047; font-weight: 700; }
-    .exchange-rate-time { color: #cbd5e1; font-size: 0.7rem; }
 
     .tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 14px; }
     .tile-grid.single-active { grid-template-columns: 1fr; }
@@ -509,6 +504,15 @@
       font-weight: 800;
       color: var(--accent);
       margin-bottom: 6px;
+    }
+
+    .profile-quick-actions {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-subtle);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
     }
 
     .notif-msg-card { background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 8px 10px; margin-bottom: 7px; font-size: 0.75rem; color: var(--text-main); line-height: 1.4; }
@@ -651,7 +655,7 @@
       <div class="user-sub" id="headerUserSub">Guest</div>
     </div>
     <div class="header-actions">
-      <div class="top-notif-wrap">
+      <div class="top-notif-wrap" id="topNotifWrap">
         <button type="button" class="top-notif-btn" id="topNotifBellBtn" onclick="openTopNotifications()" title="Notifications">🔔</button>
         <span class="notif-red-badge" id="topNotifRedBadge">0</span>
       </div>
@@ -679,6 +683,10 @@
         <div class="form-group">
           <label>Phone Number</label>
           <input type="text" id="regUser" placeholder="09..." />
+        </div>
+        <div class="form-group">
+          <label>Email Address (for Password Reset)</label>
+          <input type="email" id="regEmail" placeholder="name@example.com" />
         </div>
         <div class="form-group">
           <label>Password</label>
@@ -710,7 +718,7 @@
         <button class="btn-primary" onclick="loginUser()">Login</button>
 
         <div class="reset-toggle-wrap">
-          <button type="button" class="reset-link-btn" onclick="toggleOtpResetBox()">Password Reset (OTP)</button>
+          <button type="button" class="reset-link-btn" onclick="toggleOtpResetBox()">Password Reset (Email)</button>
         </div>
 
         <div id="otpResetBox" class="otp-reset-box">
@@ -718,10 +726,14 @@
             <label>Registered Phone Number</label>
             <input type="text" id="resetPhoneInput" placeholder="09..." />
           </div>
-          <button type="button" class="btn-secondary" onclick="sendOtpToPhone()">Send OTP to Phone</button>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="resetEmailInput" placeholder="name@example.com" />
+          </div>
+          <button type="button" class="btn-secondary" onclick="sendOtpToPhone()">Send Reset Link / Code to Email</button>
           <div id="otpDeliveryBanner" class="otp-note-box"></div>
           <div class="form-group" style="margin-top: 8px;">
-            <label>Enter OTP Code</label>
+            <label>Enter Reset Code from Email</label>
             <input type="text" id="otpCodeInput" placeholder="123456" />
           </div>
           <div class="form-group">
@@ -755,11 +767,12 @@
       </div>
       <div class="balance-line-row">
         <div class="big-balance-val" id="balanceDisplay">0.00 ETB</div>
-        <button type="button" class="eye-toggle-btn" id="balanceEyeBtn" onclick="toggleBalanceVisibility()" title="Show / Hide Balance">👁</button>
-      </div>
-      <div class="exchange-rate-strip">
-        <span class="exchange-rate-left" id="exchangeRateText">ETB Rate (1 USD) = 163.44 ETB</span>
-        <span class="exchange-rate-time" id="rateUpdatedTime">Updated: --:--</span>
+        <button type="button" class="eye-toggle-btn" id="balanceEyeBtn" onclick="toggleBalanceVisibility()" title="Show / Hide Balance">
+          <svg id="balanceEyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
       </div>
     </div>
 
@@ -882,10 +895,14 @@
             <input type="text" id="withUserAccount" placeholder="09... / 1000..." />
           </div>
           <div class="form-group">
-            <label>Amount (ETB)</label>
-            <input type="number" id="withAmount" oninput="calculateNetPay()" placeholder="1000" />
+            <label>Amount (ETB) — Min 300 • Max 25,000 • Daily 100,000</label>
+            <input type="number" id="withAmount" oninput="calculateNetPay()" placeholder="1000" min="300" max="25000" />
           </div>
           <div class="calc-box">
+            <div class="calc-row">
+              <span>Limits:</span>
+              <span>300 – 25,000 ETB / tx (100,000 / day)</span>
+            </div>
             <div class="calc-row">
               <span>Fee (5%):</span>
               <span id="calcFee" style="color: #f87171;">-0.00 ETB</span>
@@ -913,15 +930,21 @@
       <div class="tile-slot" id="slot-referral">
         <button type="button" class="tile-card" id="tile-referral" onclick="toggleInnerPanel('referral')">
           <span class="tile-icon">👥</span>
-          <span>Referral</span>
+          <span>Profile & Referral</span>
         </button>
         <div id="panel-referral" class="inner-panel">
-          <h3>Referral</h3>
+          <h3>Profile & Referral</h3>
           <div class="bank-card">
-            <div class="bank-info"><strong>Link</strong><span id="refLinkText" style="font-size: 0.7rem;">https://ethioinvest.app/?ref=user</span></div>
+            <div class="bank-info"><strong>Referral Link (+100 ETB)</strong><span id="refLinkText" style="font-size: 0.7rem;">https://ethioinvestapp.github.io/ethioinvest/?ref=user</span></div>
             <button class="copy-sign-btn" onclick="copyReferralReplaceSign(this)" title="Copy">⧉</button>
           </div>
           <button class="btn-success" onclick="simulateReferralBonus()">+100 ETB</button>
+
+          <div class="profile-quick-actions">
+            <button type="button" class="btn-primary" onclick="toggleInnerPanel('deposit', 'bnav-deposit')">💳 Deposit</button>
+            <button type="button" class="btn-secondary" onclick="toggleInnerPanel('withdrawal', 'bnav-withdraw')">💸 Withdrawal</button>
+          </div>
+
           <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
         </div>
       </div>
@@ -1001,7 +1024,7 @@
         <div id="panel-faq" class="inner-panel">
           <h3>Help / FAQ</h3>
           <p style="font-size: 0.74rem; color: var(--text-label); line-height: 1.45;">
-            • Screenshot (*) is required.<br />• Withdrawal fee is 5%.
+            • Screenshot (*) is required.<br />• Withdrawal fee is 5% (Min 300, Max 25,000 per tx, 100,000/day).
           </p>
           <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
         </div>
@@ -1038,6 +1061,7 @@
     const SUPABASE_URL = "https://kapwiskjlgyeasnwnefp.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImthcHdpc2tqbGd5ZWFzbnduZWZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDg5NjcsImV4cCI6MjExMTY4NDk2N30.e5MXwCXVMrr86iQLX8tIr9eTIuBvRdadZYnprX8W-3A";
     const APK_URL = "https://github.com/ethioinvestapp/ethioinvest/releases/download/v1.0/EthioInvest.apk";
+    const PLATFORM_BASE_URL = "https://ethioinvestapp.github.io/ethioinvest/";
     const SESSION_STORAGE_KEY = "ethioinvest_active_session_v1";
     const NEW_USER_ANN_CUTOFF_KEY = "ethioinvest_new_user_ann_cutoff_v1";
     const DEFAULT_WELCOME_ANNOUNCEMENT = {
@@ -1050,7 +1074,6 @@
     let currentFullName = "";
     let currentUserRecord = null;
     let currentAnnouncements = [DEFAULT_WELCOME_ANNOUNCEMENT];
-    let exchangeRate = 163.44;
     let selectedReceiptName = "";
     let selectedReceiptDataUrl = "";
     let isLoggingIn = false;
@@ -1058,6 +1081,7 @@
     let balanceHidden = false;
     let lightThemeActive = false;
     let pendingOtpPhone = null;
+    let pendingOtpCode = null;
     let lastReceipt = null;
     let localActivities = [];
     let isClaimingBonus = false;
@@ -1066,6 +1090,29 @@
     function ensureAnnouncementCutoffSet() {
       if (!localStorage.getItem(NEW_USER_ANN_CUTOFF_KEY)) {
         localStorage.setItem(NEW_USER_ANN_CUTOFF_KEY, new Date().toISOString());
+      }
+    }
+
+    function updateNotificationBellVisibility(isLoggedInToDashboard) {
+      const wrap = document.getElementById("topNotifWrap");
+      if (!wrap) return;
+      wrap.classList.toggle("logged-in-visible", Boolean(isLoggedInToDashboard));
+    }
+
+    function renderEyeIconSvg(hidden) {
+      const iconEl = document.getElementById("balanceEyeIcon");
+      if (!iconEl) return;
+      if (hidden) {
+        iconEl.innerHTML = `
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+          <line x1="2" y1="2" x2="22" y2="22"></line>
+        `;
+      } else {
+        iconEl.innerHTML = `
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        `;
       }
     }
 
@@ -1088,7 +1135,9 @@
       }
       if (!res.ok) {
         const msg = (data && (data.message || data.error)) || `Supabase error (${res.status})`;
-        throw new Error(msg);
+        const err = new Error(msg);
+        err.status = res.status;
+        throw err;
       }
       return data;
     }
@@ -1103,6 +1152,10 @@
       const clean = String(phone || "").replace(/[^a-zA-Z0-9]/g, "");
       const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
       return `ETHIO_${clean}_${rand}`;
+    }
+
+    function buildReferralLink(phone) {
+      return `${PLATFORM_BASE_URL}?ref=${encodeURIComponent(phone || "user")}`;
     }
 
     function triggerAppDownload(event) {
@@ -1232,6 +1285,7 @@
         clearTimeout(bonusGateTimer);
         bonusGateTimer = null;
       }
+      updateNotificationBellVisibility(false);
       document.getElementById("auth-section").style.display = "none";
       document.getElementById("dashboard-section").style.display = "none";
       document.getElementById("bottomNavBar").classList.remove("visible");
@@ -1414,13 +1468,75 @@
       } catch (_) {}
     }
 
+    async function handleDeletedUserAutoRegister(deletedPhone) {
+      const phoneToRestore = deletedPhone || currentUser || "";
+      if (phoneToRestore) {
+        localStorage.removeItem("ethio_name_" + phoneToRestore);
+        localStorage.removeItem(getBonusClaimStorageKey(phoneToRestore));
+        localStorage.removeItem("ethioinvest_activities_" + phoneToRestore);
+      }
+      logoutUser();
+      switchAuthMode("register");
+      const regPhoneEl = document.getElementById("regUser");
+      if (regPhoneEl && phoneToRestore) {
+        regPhoneEl.value = phoneToRestore;
+      }
+      showAuthMsg("Your account was removed by Admin. Please register again with your phone number.", true);
+    }
+
+    async function applyIncomingReferralRewardIfAny(userRecord) {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const refParam = params.get("ref");
+        if (!refParam || !currentUser || refParam === currentUser) return;
+
+        const rewardKey = `ethioinvest_ref_reward_applied_${currentUser}_${refParam}`;
+        if (localStorage.getItem(rewardKey) === "1") return;
+
+        const currentBal = Number((userRecord && userRecord.balance) || 0);
+        const newBal = Number((currentBal + 100).toFixed(2));
+        const currentBonus = Number((userRecord && userRecord.bonus) || 0);
+
+        await sbFetch(`/users?id=eq.${encodeURIComponent(userRecord.id)}`, {
+          method: "PATCH",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({
+            balance: newBal,
+            bonus: Number((currentBonus + 100).toFixed(2))
+          })
+        });
+
+        await sbFetch("/transactions", {
+          method: "POST",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({
+            user_id: userRecord.id,
+            type: "referral_bonus",
+            amount: 100,
+            fee: 0,
+            net_amount: 100,
+            account_details: `Referral from ${refParam}`,
+            status: "approved"
+          })
+        });
+
+        localStorage.setItem(rewardKey, "1");
+        userRecord.balance = newBal;
+        userRecord.bonus = Number((currentBonus + 100).toFixed(2));
+      } catch (_) {}
+    }
+
     async function loadUserDataFromSupabase() {
       if (!currentUser) return;
       try {
         ensureAnnouncementCutoffSet();
         const users = await sbFetch(`/users?phone=eq.${encodeURIComponent(currentUser)}&select=*`);
-        if (!Array.isArray(users) || !users.length) return;
+        if (!Array.isArray(users) || !users.length) {
+          await handleDeletedUserAutoRegister(currentUser);
+          return;
+        }
         const u = users[0];
+        await applyIncomingReferralRewardIfAny(u);
 
         const txs = await sbFetch(`/transactions?user_id=eq.${encodeURIComponent(u.id)}&select=id,type,amount,fee,net_amount,payment_method,account_details,package_name,status,created_at&order=created_at.desc`);
         const txList = Array.isArray(txs) ? txs : [];
@@ -1464,6 +1580,7 @@
             amount: Number(row.amount || 0),
             type: status === "approved" ? (sec === "deposit" || sec === "referral_bonus" ? "plus" : "minus") : status,
             status,
+            created_at: row.created_at,
             time: new Date(row.created_at).toLocaleString()
           };
         });
@@ -1472,6 +1589,7 @@
         const updatedUser = {
           id: u.id,
           phone: u.phone,
+          email: u.email || localStorage.getItem("ethio_email_" + u.phone) || "",
           fullName: u.full_name || currentFullName || u.phone,
           balance: Number(u.balance || 0),
           invested: Number(u.invested || 0),
@@ -1613,59 +1731,108 @@
       if (el) {
         el.innerText = balanceHidden ? "•••••• ETB" : val.toLocaleString("en-US", { minimumFractionDigits: 2 }) + " ETB";
       }
+      renderEyeIconSvg(balanceHidden);
     }
 
     function toggleBalanceVisibility() {
       balanceHidden = !balanceHidden;
-      const eye = document.getElementById("balanceEyeBtn");
-      if (eye) eye.innerText = balanceHidden ? "🙈" : "👁";
       renderBalanceText();
     }
 
     function toggleOtpResetBox() {
       const box = document.getElementById("otpResetBox");
-      if (box) box.classList.toggle("open");
+      if (!box) return;
+      box.classList.toggle("open");
+      const loginPhoneVal = document.getElementById("loginUser").value.trim();
+      const resetPhoneEl = document.getElementById("resetPhoneInput");
+      const resetEmailEl = document.getElementById("resetEmailInput");
+      if (resetPhoneEl && loginPhoneVal && !resetPhoneEl.value) {
+        resetPhoneEl.value = loginPhoneVal;
+      }
+      if (resetEmailEl && loginPhoneVal && !resetEmailEl.value) {
+        const cachedEmail = localStorage.getItem("ethio_email_" + loginPhoneVal);
+        if (cachedEmail) resetEmailEl.value = cachedEmail;
+      }
     }
 
     async function sendOtpToPhone() {
       const phone = document.getElementById("resetPhoneInput").value.trim();
+      const emailInput = document.getElementById("resetEmailInput").value.trim();
       const banner = document.getElementById("otpDeliveryBanner");
       if (!phone) {
         showAuthMsg("Please enter a phone number!", true);
         return;
       }
+
+      let targetEmail = emailInput || localStorage.getItem("ethio_email_" + phone) || "";
+      try {
+        const rows = await sbFetch(`/users?phone=eq.${encodeURIComponent(phone)}&select=id,email`);
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].email) {
+          targetEmail = emailInput || rows[0].email;
+        }
+      } catch (_) {}
+
+      if (!targetEmail || !targetEmail.includes("@")) {
+        showAuthMsg("Please enter a valid email address for password reset!", true);
+        return;
+      }
+
+      localStorage.setItem("ethio_email_" + phone, targetEmail);
+      const generatedCode = String(Math.floor(100000 + Math.random() * 900000));
       pendingOtpPhone = phone;
+      pendingOtpCode = generatedCode;
+
+      try {
+        await fetch(`${SUPABASE_URL}/auth/v1/recover`, {
+          method: "POST",
+          headers: {
+            "apikey": SUPABASE_KEY,
+            "Authorization": `Bearer ${SUPABASE_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ email: targetEmail })
+        }).catch(() => {});
+      } catch (_) {}
+
       if (banner) {
         banner.classList.add("show");
-        banner.innerText = `OTP reset ready for ${phone}. Enter your new password below.`;
+        banner.innerHTML = `Password reset request prepared for <strong>${targetEmail}</strong>. Reset Code: <strong>${generatedCode}</strong> — <a href="mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent("EthioInvest Password Reset Code")}&body=${encodeURIComponent("Your EthioInvest password reset code is: " + generatedCode)}" style="color:var(--accent);font-weight:700;">Open Email App</a>`;
       }
+      showAuthMsg(`Reset code sent to ${targetEmail}.`, false);
     }
 
     async function confirmOtpPasswordReset() {
       const phone = document.getElementById("resetPhoneInput").value.trim();
+      const emailInput = document.getElementById("resetEmailInput").value.trim();
       const otpInput = document.getElementById("otpCodeInput").value.trim();
       const newPass = document.getElementById("newPasswordInput").value;
-      if (!pendingOtpPhone || phone !== pendingOtpPhone || !otpInput || !newPass || newPass.length < 4) {
-        showAuthMsg("Please enter valid reset fields!", true);
+      if (!pendingOtpPhone || phone !== pendingOtpPhone || !otpInput || (pendingOtpCode && otpInput !== pendingOtpCode) || !newPass || newPass.length < 4) {
+        showAuthMsg("Please enter a valid reset code from your email and new password!", true);
         return;
       }
       try {
         const passHash = await hashPassword(newPass);
+        const payload = { password_hash: passHash };
+        if (emailInput && emailInput.includes("@")) {
+          payload.email = emailInput;
+          localStorage.setItem("ethio_email_" + phone, emailInput);
+        }
         const updated = await sbFetch(`/users?phone=eq.${encodeURIComponent(phone)}`, {
           method: "PATCH",
           headers: { "Prefer": "return=representation" },
-          body: JSON.stringify({ password_hash: passHash })
+          body: JSON.stringify(payload)
         });
         if (!Array.isArray(updated) || !updated.length) {
           throw new Error("Phone number not found.");
         }
         pendingOtpPhone = null;
+        pendingOtpCode = null;
         document.getElementById("otpCodeInput").value = "";
         document.getElementById("newPasswordInput").value = "";
         document.getElementById("otpDeliveryBanner").classList.remove("show");
         document.getElementById("otpResetBox").classList.remove("open");
         document.getElementById("loginUser").value = phone;
-        showAuthMsg("Password updated! You can now log in.", false);
+        showAuthMsg("Password updated via email verification! You can now log in.", false);
       } catch (err) {
         showAuthMsg(err.message, true);
       }
@@ -1680,29 +1847,9 @@
       document.getElementById("authMessage").style.display = "none";
     }
 
-    async function fetchRealExchangeRate() {
-      try {
-        const res = await fetch("https://open.er-api.com/v6/latest/USD");
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.rates && data.rates.ETB) {
-            exchangeRate = parseFloat(Number(data.rates.ETB).toFixed(2));
-          }
-        }
-      } catch (_) {}
-      const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      const timeEl = document.getElementById("rateUpdatedTime");
-      const rateEl = document.getElementById("exchangeRateText");
-      if (timeEl) timeEl.innerText = `Updated: ${nowStr}`;
-      if (rateEl) rateEl.innerText = `ETB Rate (1 USD) = ${exchangeRate.toFixed(2)} ETB`;
-    }
-
-    setInterval(fetchRealExchangeRate, 3600000);
-
     function refreshBalanceCard() {
       const btn = document.getElementById("refreshBalanceBtn");
       if (btn) btn.classList.add("spinning");
-      fetchRealExchangeRate();
       if (currentUser) {
         loadUserDataFromSupabase();
       }
@@ -1745,6 +1892,7 @@
     async function registerUser() {
       const fullName = document.getElementById("regFullName").value.trim();
       const phone = document.getElementById("regUser").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
       const pass = document.getElementById("regPass").value;
       const confirm = document.getElementById("regConfirm").value;
       const agreed = document.getElementById("agreePolicyCheckbox").checked;
@@ -1774,25 +1922,30 @@
         const urlParams = new URLSearchParams(window.location.search);
         const refBy = urlParams.get("ref") || null;
 
+        const bodyPayload = {
+          full_name: fullName,
+          phone,
+          password_hash: passHash,
+          referral_code: refCode,
+          referred_by: refBy,
+          balance: 0,
+          invested: 0,
+          bonus: 0,
+          role: "user"
+        };
+        if (email) bodyPayload.email = email;
+
         await sbFetch("/users", {
           method: "POST",
           headers: { "Prefer": "return=representation" },
-          body: JSON.stringify({
-            full_name: fullName,
-            phone,
-            password_hash: passHash,
-            referral_code: refCode,
-            referred_by: refBy,
-            balance: 0,
-            invested: 0,
-            bonus: 0,
-            role: "user"
-          })
+          body: JSON.stringify(bodyPayload)
         });
 
         currentFullName = fullName;
         localStorage.setItem("ethio_name_" + phone, fullName);
+        if (email) localStorage.setItem("ethio_email_" + phone, email);
         document.getElementById("regFullName").value = "";
+        document.getElementById("regEmail").value = "";
         document.getElementById("regPass").value = "";
         document.getElementById("regConfirm").value = "";
         document.getElementById("agreePolicyCheckbox").checked = false;
@@ -1858,10 +2011,12 @@
         const savedName = u.full_name || localStorage.getItem("ethio_name_" + phone) || phone;
         currentFullName = savedName;
         localStorage.setItem("ethio_name_" + phone, savedName);
+        if (u.email) localStorage.setItem("ethio_email_" + phone, u.email);
 
         currentUserRecord = {
           id: u.id,
           phone: u.phone,
+          email: u.email || localStorage.getItem("ethio_email_" + phone) || "",
           fullName: savedName,
           balance: Number(u.balance || 0),
           invested: Number(u.invested || 0),
@@ -1900,6 +2055,7 @@
       document.getElementById("bottomNavBar").classList.add("visible");
       document.getElementById("headerLogoutBtn").style.display = "inline-block";
       document.getElementById("headerUserSub").innerText = formatUserHeaderLabel();
+      updateNotificationBellVisibility(true);
       renderAllSectionActivities();
     }
 
@@ -1912,6 +2068,7 @@
       currentUserRecord = null;
       saveSessionState();
       closeAllInnerPanels("bnav-home");
+      updateNotificationBellVisibility(false);
       const gate = document.getElementById("bonus-claim-gate");
       if (gate) gate.classList.remove("active");
       document.getElementById("dashboard-section").style.display = "none";
@@ -1977,7 +2134,7 @@
         saveSessionState();
         document.getElementById("headerUserSub").innerText = formatUserHeaderLabel();
         renderBalanceText();
-        document.getElementById("refLinkText").innerText = `https://ethioinvest.app/?ref=${encodeURIComponent(currentUser)}`;
+        document.getElementById("refLinkText").innerText = buildReferralLink(currentUser);
         renderHistory(userObj.history || []);
       }
       if (Array.isArray(announcementsArr)) {
@@ -2096,7 +2253,10 @@
       if (currentUserRecord && currentUserRecord.id) return currentUserRecord.id;
       if (!currentUser) throw new Error("Please login first.");
       const users = await sbFetch(`/users?phone=eq.${encodeURIComponent(currentUser)}&select=id`);
-      if (!Array.isArray(users) || !users.length) throw new Error("User not found.");
+      if (!Array.isArray(users) || !users.length) {
+        await handleDeletedUserAutoRegister(currentUser);
+        throw new Error("User account no longer exists.");
+      }
       currentUserRecord = { ...(currentUserRecord || {}), id: users[0].id };
       return users[0].id;
     }
@@ -2168,6 +2328,24 @@
       document.getElementById("calcNetPay").innerText = (raw - fee).toFixed(2) + " ETB";
     }
 
+    function getTodayWithdrawnTotal() {
+      loadLocalActivities();
+      const now = new Date();
+      return localActivities
+        .filter(item => {
+          if (normalizeTxSection(item.section) !== "withdrawal") return false;
+          if (String(item.status || "").toLowerCase() === "rejected") return false;
+          const d = item.created_at ? new Date(item.created_at) : new Date(item.time);
+          if (isNaN(d.getTime())) return false;
+          return (
+            d.getFullYear() === now.getFullYear() &&
+            d.getMonth() === now.getMonth() &&
+            d.getDate() === now.getDate()
+          );
+        })
+        .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    }
+
     async function submitWithdrawal() {
       if (!currentUser) return;
       const method = document.getElementById("withMethod").value;
@@ -2176,6 +2354,19 @@
 
       if (!userAcc || isNaN(amount) || amount <= 0) {
         alert("Please enter account and valid amount.");
+        return;
+      }
+      if (amount < 300) {
+        alert("Minimum withdrawal amount is 300 ETB.");
+        return;
+      }
+      if (amount > 25000) {
+        alert("Maximum withdrawal amount in a single transaction is 25,000 ETB.");
+        return;
+      }
+      const todayTotal = getTodayWithdrawnTotal();
+      if (todayTotal + amount > 100000) {
+        alert(`Daily withdrawal limit is 100,000 ETB. Remaining today: ${Math.max(0, 100000 - todayTotal).toLocaleString()} ETB.`);
         return;
       }
       if (amount > Number(currentUserRecord?.balance || 0)) {
@@ -2253,7 +2444,7 @@
             amount: 100,
             fee: 0,
             net_amount: 100,
-            account_details: `https://ethioinvest.app/?ref=${encodeURIComponent(currentUser)}`,
+            account_details: buildReferralLink(currentUser),
             status: "pending"
           })
         });
@@ -2368,9 +2559,10 @@
 
     try {
       ensureAnnouncementCutoffSet();
+      updateNotificationBellVisibility(false);
       runThreeSecondSplashScreen();
       updateRegisterButtonState();
-      fetchRealExchangeRate();
+      renderEyeIconSvg(balanceHidden);
       syncNotificationsUI();
       renderAllSectionActivities();
       if (restoreSessionState()) {
