@@ -282,16 +282,23 @@
     .bonus-gate-success-msg {
       display: none;
       margin-top: 14px;
-      padding: 11px 12px;
+      padding: 12px 13px;
       border-radius: 10px;
       background: rgba(34, 197, 94, 0.18);
       border: 1px solid #4ade80;
       color: #86efac;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       font-weight: 800;
     }
     .bonus-gate-success-msg.show {
       display: block;
+    }
+    .bonus-gate-invite-submsg {
+      margin-top: 10px;
+      color: #38bdf8;
+      font-size: 1.06rem;
+      font-weight: 800;
+      line-height: 1.45;
     }
     #confettiCanvas {
       position: fixed;
@@ -379,7 +386,7 @@
 
     .balance-banner {
       background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%); border-radius: 18px;
-      padding: 18px 16px; margin-bottom: 14px; box-shadow: 0 10px 24px rgba(2, 132, 199, 0.25);
+      padding: 18px 16px; margin-bottom: 10px; box-shadow: 0 10px 24px rgba(2, 132, 199, 0.25);
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
     .balance-banner-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -396,6 +403,65 @@
       background: rgba(15, 23, 42, 0.35); border: 1px solid rgba(255, 255, 255, 0.25); color: #ffffff;
       width: 38px; height: 38px; border-radius: 10px; font-size: 1.1rem; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* Live Vertical (Bottom-to-Top) Deposit, Investment & Withdrawal Feed */
+    .live-flow-ticker-wrap {
+      width: 100%;
+      height: 76px;
+      overflow: hidden;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 6px 10px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+    .live-flow-ticker-track {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      will-change: transform;
+      animation: liveFlowVerticalUp 14s linear infinite;
+    }
+    .live-flow-ticker-track:hover {
+      animation-play-state: paused;
+    }
+    .live-flow-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      min-height: 28px;
+    }
+    .live-flow-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .live-tag {
+      background: rgba(239, 68, 68, 0.18);
+      color: #f87171;
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 0.62rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .live-amt-dep { color: #22c55e; font-weight: 800; white-space: nowrap; }
+    .live-amt-inv { color: #facc15; font-weight: 800; white-space: nowrap; }
+    .live-amt-with { color: #38bdf8; font-weight: 800; white-space: nowrap; }
+    @keyframes liveFlowVerticalUp {
+      0% { transform: translateY(0%); }
+      100% { transform: translateY(-50%); }
     }
 
     .tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 14px; }
@@ -475,6 +541,77 @@
     .pkg-badge { background: rgba(74, 222, 128, 0.15); color: #4ade80; padding: 2px 6px; border-radius: 6px; font-size: 0.68rem; }
     .pkg-meta { font-size: 0.73rem; color: var(--text-muted); margin-bottom: 8px; line-height: 1.45; }
     .pkg-user-tip { font-size: 0.71rem; color: #38bdf8; margin-bottom: 8px; line-height: 1.35; }
+
+    .task-card-row {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.76rem;
+    }
+    .task-reward-pill {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .support-quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+    .support-chip-btn {
+      background: var(--bg-input);
+      color: var(--accent);
+      border: 1px solid var(--border-input);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .support-chat-log {
+      max-height: 220px;
+      overflow-y: auto;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 9px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .support-bubble-user {
+      align-self: flex-end;
+      background: var(--btn-blue);
+      color: #ffffff;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 0.74rem;
+      max-width: 88%;
+    }
+    .support-bubble-bot {
+      align-self: flex-start;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.74rem;
+      line-height: 1.45;
+      max-width: 94%;
+    }
 
     .tx-item {
       background: var(--bg-input); padding: 9px 10px; border-radius: 8px; margin-bottom: 7px;
@@ -753,7 +890,10 @@
     <div class="bonus-gate-title">200.00 ETB Bonus</div>
     <div class="bonus-gate-sub">Tap Claim to receive your 200 ETB welcome bonus and enter your dashboard.</div>
     <button type="button" class="bonus-gate-btn" id="gateClaimBtn" onclick="claimWelcomeBonus200()">Claim</button>
-    <div class="bonus-gate-success-msg" id="gateSuccessMsg">Successfully added the bonus</div>
+    <div class="bonus-gate-success-msg" id="gateSuccessMsg">
+      <div>Successfully added the bonus</div>
+      <div class="bonus-gate-invite-submsg" id="gateInviteSubMsg">እርስዎም ለወዳጅ ዘመድዎ የእርስወን መጋበዣ ሊንክ በመላክ መቶ ብር ያግኙ</div>
+    </div>
   </div>
 
   <div id="dashboard-section">
@@ -774,6 +914,11 @@
           </svg>
         </button>
       </div>
+    </div>
+
+    <!-- Live Vertical (Bottom-to-Top) Deposit, Investment & Withdrawal Feed -->
+    <div class="live-flow-ticker-wrap" aria-label="Live Deposit, Investment and Withdrawal Feed">
+      <div class="live-flow-ticker-track" id="liveFlowTickerTrack"></div>
     </div>
 
     <div class="tile-grid" id="mainTileGrid">
@@ -915,6 +1060,38 @@
         </div>
       </div>
 
+      <div class="tile-slot" id="slot-dailytask">
+        <button type="button" class="tile-card" id="tile-dailytask" onclick="toggleInnerPanel('dailytask')">
+          <span class="tile-icon">✅</span>
+          <span>Daily Task</span>
+        </button>
+        <div id="panel-dailytask" class="inner-panel">
+          <h3>Daily Task</h3>
+
+          <div class="task-card-row">
+            <div>
+              <div style="font-weight: 700;">Daily Check-In Bonus</div>
+              <small style="color: var(--text-muted);">Tap claim once every 24 hours</small>
+            </div>
+            <span class="task-reward-pill">+50 ETB</span>
+          </div>
+          <button type="button" class="btn-success" id="dailyCheckinBtn" onclick="claimDailyTaskReward('checkin', 50)">Claim Daily Check-In (+50 ETB)</button>
+
+          <div class="task-card-row" style="margin-top: 10px;">
+            <div>
+              <div style="font-weight: 700;">Review Investment Packages</div>
+              <small style="color: var(--text-muted);">Explore daily/weekly return plans</small>
+            </div>
+            <span class="task-reward-pill">+30 ETB</span>
+          </div>
+          <button type="button" class="btn-primary" id="dailyPackageTaskBtn" onclick="claimDailyTaskReward('packages', 30)">Claim Package Task (+30 ETB)</button>
+
+          <div id="dailyTaskStatusMsg" style="margin-top: 8px; font-size: 0.74rem; color: #4ade80; text-align: center;"></div>
+
+          <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
+        </div>
+      </div>
+
       <div class="tile-slot" id="slot-history">
         <button type="button" class="tile-card" id="tile-history" onclick="toggleInnerPanel('history')">
           <span class="tile-icon">📋</span>
@@ -935,7 +1112,7 @@
         <div id="panel-referral" class="inner-panel">
           <h3>Profile & Referral</h3>
           <div class="bank-card">
-            <div class="bank-info"><strong>Referral Link (+100 ETB)</strong><span id="refLinkText" style="font-size: 0.7rem;">https://ethioinvestapp.github.io/ethioinvest/?ref=user</span></div>
+            <div class="bank-info"><strong>Referral Link (+100 ETB to Inviter)</strong><span id="refLinkText" style="font-size: 0.7rem;">https://ethioinvestapp.github.io/ethioinvest/?ref=user</span></div>
             <button class="copy-sign-btn" onclick="copyReferralReplaceSign(this)" title="Copy">⧉</button>
           </div>
           <button class="btn-success" onclick="simulateReferralBonus()">+100 ETB</button>
@@ -996,10 +1173,25 @@
           <span>Support</span>
         </button>
         <div id="panel-support" class="inner-panel">
-          <h3>Support</h3>
-          <p style="font-size: 0.74rem; color: var(--text-label); line-height: 1.45;">
-            Telebirr: 0964488470<br />CBE: 1000298833585<br />Abyssinia: 166455979
-          </p>
+          <h3>EthioInvest Support (AM / EN)</h3>
+
+          <div class="support-quick-chips">
+            <button type="button" class="support-chip-btn" onclick="askSupportQuestion('ኢንቨስትመንት እንዴት ትርፍ ያስገኛል?')">የኢንቨስትመንት ትርፍ</button>
+            <button type="button" class="support-chip-btn" onclick="askSupportQuestion('How do I earn profit with EthioInvest?')">Investment Profit (EN)</button>
+            <button type="button" class="support-chip-btn" onclick="askSupportQuestion('የማውጣት ገደብ ስንት ነው?')">Withdrawal Limits</button>
+          </div>
+
+          <div class="support-chat-log" id="supportChatLog">
+            <div class="support-bubble-bot">
+              <strong>EthioInvest:</strong> እንኳን ደህና መጡ! ስለ ኢንቨስትመንት፣ ትርፍ እና አጠቃቀም ይጠይቁ። / Welcome! Ask us about investing and profits with EthioInvest.
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 6px;">
+            <input type="text" id="supportQuestionInput" placeholder="Ask about EthioInvest / ጥያቄ ይጻፉ..." onkeydown="if(event.key==='Enter'){submitSupportQuestion();}" />
+          </div>
+          <button type="button" class="btn-primary" onclick="submitSupportQuestion()">Send Question</button>
+
           <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
         </div>
       </div>
@@ -1087,6 +1279,154 @@
     let isClaimingBonus = false;
     let bonusGateTimer = null;
 
+    function renderLiveFlowTicker() {
+      const track = document.getElementById("liveFlowTickerTrack");
+      if (!track) return;
+
+      const baseFeed = [
+        { kind: "deposit", label: "Telebirr • 09•••718", amount: 500 },
+        { kind: "investment", label: "Starter Plan", amount: 1000 },
+        { kind: "withdrawal", label: "CBE • 1000•••585", amount: 500 },
+        { kind: "deposit", label: "Abyssinia • 166•••979", amount: 1500 },
+        { kind: "investment", label: "Growth Plan", amount: 10000 },
+        { kind: "withdrawal", label: "Telebirr • 09•••470", amount: 1200 }
+      ];
+
+      const userItems = (localActivities || [])
+        .filter(it => {
+          const sec = normalizeTxSection(it.section);
+          const amt = Number(it.amount || 0);
+          if (sec === "deposit") return amt > 0;
+          if (sec === "investment") return amt > 0;
+          if (sec === "withdrawal") return amt >= 300 && amt <= 25000;
+          return false;
+        })
+        .slice(0, 4)
+        .map(it => ({
+          kind: normalizeTxSection(it.section),
+          label: `User • ${formatAmtNumber(it.amount)} ETB`,
+          amount: Number(it.amount || 0)
+        }));
+
+      const combined = [...userItems, ...baseFeed];
+      const loopItems = [...combined, ...combined];
+
+      track.innerHTML = loopItems.map(item => {
+        const isDep = item.kind === "deposit";
+        const isInv = item.kind === "investment";
+        const signText = isDep ? `+${formatAmtNumber(item.amount)} ETB` : `-${formatAmtNumber(item.amount)} ETB`;
+        const kindLabel = isDep ? "Deposit" : isInv ? "Investment" : "Withdrawal";
+        const amtClass = isDep ? "live-amt-dep" : isInv ? "live-amt-inv" : "live-amt-with";
+        return `
+          <div class="live-flow-pill">
+            <div class="live-flow-left">
+              <span class="live-tag">LIVE</span>
+              <span>${kindLabel} (${item.label})</span>
+            </div>
+            <span class="${amtClass}">${signText}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function appendSupportMessage(text, isUser) {
+      const log = document.getElementById("supportChatLog");
+      if (!log) return;
+      const div = document.createElement("div");
+      div.className = isUser ? "support-bubble-user" : "support-bubble-bot";
+      div.innerHTML = text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function generateRestrictedEthioInvestReply(rawQuestion) {
+      const q = String(rawQuestion || "").toLowerCase();
+
+      const blockedPatterns = [
+        "admin password",
+        "password",
+        "ፓስወርድ",
+        "የይለፍ ቃል",
+        "reset",
+        "መቀየር",
+        "እንዴት እንደተሰራ",
+        "how was it built",
+        "how is it built",
+        "how was the app made",
+        "how is the app made",
+        "source code",
+        "supabase",
+        "backend",
+        "frontend",
+        "code"
+      ];
+
+      if (blockedPatterns.some(pat => q.includes(pat))) {
+        return "<strong>EthioInvest:</strong> ይቅርታ፣ በዚህ የድጋፍ ክፍል ስለ ኢንቨስትመንት እቅዶች፣ ገቢ እና ትርፍ ብቻ መልስ እንሰጣለን። / Sorry, we only answer questions about EthioInvest plans, deposits, and investment profits here.";
+      }
+
+      if (q.includes("limit") || q.includes("ገደብ") || q.includes("withdraw") || q.includes("ማውጣት")) {
+        return "<strong>EthioInvest:</strong> በአንድ ጊዜ ማውጣት የሚቻለው ከ 300 ETB እስከ 25,000 ETB ነው፤ በቀን ደግሞ ጠቅላላ ገደቡ 100,000 ETB ነው። / Single withdrawal is 300 to 25,000 ETB, with a 100,000 ETB daily limit.";
+      }
+
+      return "<strong>EthioInvest:</strong> <strong>EthioInvest</strong> ጥሩ እና የተዋቀረ የኢትዮጵያ ብር (ETB) የኢንቨስትመንት መድረክ ነው። በተለያዩ ፓኬጆች በመዋዕለ ንዋይ በማፍሰስ በተወሰነ ጊዜ ውስጥ ትርፍ ማግኘት ይችላሉ።<br><br><strong>EthioInvest (EN):</strong> EthioInvest is a great ETB investment platform designed to help you grow your capital and earn structured profits across our investment packages.";
+    }
+
+    function askSupportQuestion(presetText) {
+      const inp = document.getElementById("supportQuestionInput");
+      if (inp) inp.value = presetText;
+      submitSupportQuestion();
+    }
+
+    function submitSupportQuestion() {
+      const inp = document.getElementById("supportQuestionInput");
+      if (!inp) return;
+      const text = inp.value.trim();
+      if (!text) return;
+      appendSupportMessage(text, true);
+      const reply = generateRestrictedEthioInvestReply(text);
+      setTimeout(() => appendSupportMessage(reply, false), 220);
+      inp.value = "";
+    }
+
+    function claimDailyTaskReward(taskKey, rewardAmt) {
+      if (!currentUser) return;
+      const todayStamp = new Date().toISOString().slice(0, 10);
+      const storageKey = `ethioinvest_daily_task_${currentUser}_${taskKey}_${todayStamp}`;
+      const statusEl = document.getElementById("dailyTaskStatusMsg");
+
+      if (localStorage.getItem(storageKey) === "1") {
+        if (statusEl) statusEl.innerText = `Today's ${taskKey} reward (+${rewardAmt} ETB) is already claimed.`;
+        return;
+      }
+
+      localStorage.setItem(storageKey, "1");
+      if (currentUserRecord) {
+        currentUserRecord.balance = Number((Number(currentUserRecord.balance || 0) + rewardAmt).toFixed(2));
+        currentUserRecord.bonus = Number((Number(currentUserRecord.bonus || 0) + rewardAmt).toFixed(2));
+      }
+
+      localActivities.unshift({
+        id: "TASK-" + Date.now(),
+        section: "referral_bonus",
+        title: `Daily Task Reward +${rewardAmt} ETB`,
+        amount: rewardAmt,
+        type: "plus",
+        status: "approved",
+        created_at: new Date().toISOString(),
+        time: new Date().toLocaleString()
+      });
+      saveLocalActivities();
+      saveSessionState();
+      renderBalanceText();
+      renderHistory();
+      renderAllSectionActivities();
+
+      if (statusEl) {
+        statusEl.innerText = `Claimed +${rewardAmt} ETB daily task reward!`;
+      }
+    }
+
     function ensureAnnouncementCutoffSet() {
       if (!localStorage.getItem(NEW_USER_ANN_CUTOFF_KEY)) {
         localStorage.setItem(NEW_USER_ANN_CUTOFF_KEY, new Date().toISOString());
@@ -1156,6 +1496,19 @@
 
     function buildReferralLink(phone) {
       return `${PLATFORM_BASE_URL}?ref=${encodeURIComponent(phone || "user")}`;
+    }
+
+    function applyReferralLinkRouteOnLoad() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const refParam = params.get("ref");
+        if (refParam) {
+          localStorage.setItem("ethioinvest_pending_ref_by", refParam);
+          if (!currentUser) {
+            switchAuthMode("register");
+          }
+        }
+      } catch (_) {}
     }
 
     function triggerAppDownload(event) {
@@ -1326,7 +1679,6 @@
           btn.disabled = true;
         }
         if (msg) {
-          msg.innerText = "Successfully added the bonus";
           msg.classList.add("show");
         }
         launchFlowerConfettiBurst();
@@ -1338,11 +1690,13 @@
             btn.innerText = "Claim";
             btn.classList.remove("claimed");
           }
-          if (msg) msg.classList.remove("show");
+          if (msg) {
+            msg.classList.remove("show");
+          }
           showDashboardUI();
           renderBalanceText();
           await loadUserDataFromSupabase();
-        }, 1800);
+        }, 5000);
       };
 
       try {
@@ -1485,25 +1839,25 @@
       showAuthMsg("Your account was removed by Admin. Please register again with your phone number.", true);
     }
 
-    async function applyIncomingReferralRewardIfAny(userRecord) {
+    async function creditReferrerInviterIfAny(inviterPhoneOrRef, invitedUserPhone) {
+      if (!inviterPhoneOrRef || inviterPhoneOrRef === invitedUserPhone) return;
+      const rewardKey = `ethioinvest_inviter_100_rewarded_${inviterPhoneOrRef}_${invitedUserPhone}`;
+      if (localStorage.getItem(rewardKey) === "1") return;
+
       try {
-        const params = new URLSearchParams(window.location.search);
-        const refParam = params.get("ref");
-        if (!refParam || !currentUser || refParam === currentUser) return;
+        const inviterRows = await sbFetch(`/users?phone=eq.${encodeURIComponent(inviterPhoneOrRef)}&select=id,phone,balance,bonus`);
+        if (!Array.isArray(inviterRows) || !inviterRows.length) return;
+        const inviter = inviterRows[0];
 
-        const rewardKey = `ethioinvest_ref_reward_applied_${currentUser}_${refParam}`;
-        if (localStorage.getItem(rewardKey) === "1") return;
+        const nextBal = Number((Number(inviter.balance || 0) + 100).toFixed(2));
+        const nextBonus = Number((Number(inviter.bonus || 0) + 100).toFixed(2));
 
-        const currentBal = Number((userRecord && userRecord.balance) || 0);
-        const newBal = Number((currentBal + 100).toFixed(2));
-        const currentBonus = Number((userRecord && userRecord.bonus) || 0);
-
-        await sbFetch(`/users?id=eq.${encodeURIComponent(userRecord.id)}`, {
+        await sbFetch(`/users?id=eq.${encodeURIComponent(inviter.id)}`, {
           method: "PATCH",
           headers: { "Prefer": "return=representation" },
           body: JSON.stringify({
-            balance: newBal,
-            bonus: Number((currentBonus + 100).toFixed(2))
+            balance: nextBal,
+            bonus: nextBonus
           })
         });
 
@@ -1511,19 +1865,18 @@
           method: "POST",
           headers: { "Prefer": "return=representation" },
           body: JSON.stringify({
-            user_id: userRecord.id,
+            user_id: inviter.id,
             type: "referral_bonus",
             amount: 100,
             fee: 0,
             net_amount: 100,
-            account_details: `Referral from ${refParam}`,
+            account_details: `Referral Bonus +100 ETB (Invited ${invitedUserPhone})`,
             status: "approved"
           })
         });
 
         localStorage.setItem(rewardKey, "1");
-        userRecord.balance = newBal;
-        userRecord.bonus = Number((currentBonus + 100).toFixed(2));
+        localStorage.removeItem("ethioinvest_pending_ref_by");
       } catch (_) {}
     }
 
@@ -1537,7 +1890,10 @@
           return;
         }
         const u = users[0];
-        await applyIncomingReferralRewardIfAny(u);
+        const refBy = u.referred_by || localStorage.getItem("ethioinvest_pending_ref_by") || null;
+        if (refBy) {
+          await creditReferrerInviterIfAny(refBy, u.phone);
+        }
 
         const txs = await sbFetch(`/transactions?user_id=eq.${encodeURIComponent(u.id)}&select=id,type,amount,fee,net_amount,payment_method,account_details,package_name,status,created_at&order=created_at.desc`);
         const txList = Array.isArray(txs) ? txs : [];
@@ -1572,7 +1928,9 @@
           } else if (sec === "investment") {
             title = `Investment ${formatAmtNumber(row.amount)} (${row.package_name || "Package"})`;
           } else {
-            title = `Referral Bonus ${formatAmtNumber(row.amount)}`;
+            title = row.account_details
+              ? `${row.account_details} (+${formatAmtNumber(row.amount)})`
+              : `Referral Bonus +${formatAmtNumber(row.amount)}`;
           }
           return {
             id: row.id,
@@ -1601,6 +1959,7 @@
         };
 
         applyUserRecordToUI(updatedUser, annList);
+        renderLiveFlowTicker();
       } catch (_) {}
     }
 
@@ -1912,7 +2271,7 @@
         const passHash = await hashPassword(pass);
         const refCode = makeReferralCode(phone);
         const urlParams = new URLSearchParams(window.location.search);
-        const refBy = urlParams.get("ref") || null;
+        const refBy = urlParams.get("ref") || localStorage.getItem("ethioinvest_pending_ref_by") || null;
 
         await sbFetch("/users", {
           method: "POST",
@@ -1929,6 +2288,10 @@
             role: "user"
           })
         });
+
+        if (refBy) {
+          await creditReferrerInviterIfAny(refBy, phone);
+        }
 
         currentFullName = fullName;
         localStorage.setItem("ethio_name_" + phone, fullName);
@@ -2044,6 +2407,7 @@
       document.getElementById("headerLogoutBtn").style.display = "inline-block";
       document.getElementById("headerUserSub").innerText = formatUserHeaderLabel();
       updateNotificationBellVisibility(true);
+      renderLiveFlowTicker();
       renderAllSectionActivities();
     }
 
@@ -2129,6 +2493,7 @@
         currentAnnouncements = announcementsArr;
       }
       syncNotificationsUI();
+      renderLiveFlowTicker();
       renderAllSectionActivities();
     }
 
@@ -2432,7 +2797,7 @@
             amount: 100,
             fee: 0,
             net_amount: 100,
-            account_details: buildReferralLink(currentUser),
+            account_details: `Referral Bonus +100 ETB (${buildReferralLink(currentUser)})`,
             status: "pending"
           })
         });
@@ -2551,11 +2916,13 @@
       runThreeSecondSplashScreen();
       updateRegisterButtonState();
       renderEyeIconSvg(balanceHidden);
+      renderLiveFlowTicker();
       syncNotificationsUI();
       renderAllSectionActivities();
       if (restoreSessionState()) {
         loadUserDataFromSupabase();
       }
+      applyReferralLinkRouteOnLoad();
     } catch (_) {
       hideSplashSafely();
     }
