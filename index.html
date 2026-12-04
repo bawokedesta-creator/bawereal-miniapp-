@@ -300,6 +300,61 @@
       font-weight: 800;
       line-height: 1.45;
     }
+
+    /* Full-Screen Daily Task Claim Overlay */
+    #daily-task-fullscreen-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.96);
+      z-index: 10020;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #daily-task-fullscreen-overlay.active {
+      display: flex;
+    }
+    .daily-task-fullscreen-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--bg-card);
+      border: 1.5px solid #22c55e;
+      border-radius: 18px;
+      padding: 26px 18px;
+      text-align: center;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+    }
+    .task-gate-btn {
+      width: 100%;
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .task-gate-btn.claimed {
+      background: #334155;
+      color: #86efac;
+      cursor: not-allowed;
+    }
+
+    .withdrawal-48h-notice-green {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid #22c55e;
+      color: #4ade80;
+      font-size: 0.76rem;
+      font-weight: 800;
+      line-height: 1.4;
+      text-align: center;
+    }
+
     #confettiCanvas {
       position: fixed;
       inset: 0;
@@ -896,6 +951,18 @@
     </div>
   </div>
 
+  <!-- Full-Screen Daily Task Claim Overlay -->
+  <div id="daily-task-fullscreen-overlay" aria-modal="true" role="dialog">
+    <div class="daily-task-fullscreen-card">
+      <div class="bonus-gate-badge">🎁 DAILY BONUS TASK</div>
+      <div class="bonus-gate-title" id="taskModalTitle">50.00 ETB Bonus</div>
+      <div class="bonus-gate-sub" id="taskModalSub">Tap Claim to add this reward to your balance (24h lock after claim).</div>
+      <button type="button" class="task-gate-btn" id="taskModalClaimBtn" onclick="confirmDailyTaskClaim()">Claim</button>
+      <div class="bonus-gate-success-msg" id="taskModalSuccessMsg">Claimed</div>
+      <button type="button" class="back-to-tiles-btn" onclick="closeDailyTaskClaimCard()">Back</button>
+    </div>
+  </div>
+
   <div id="dashboard-section">
     <div class="balance-banner">
       <div class="balance-banner-top">
@@ -1055,6 +1122,9 @@
             <div class="net-pay-row"><span>Net Pay =</span><span id="calcNetPay">0.00 ETB</span></div>
           </div>
           <button class="btn-primary" onclick="submitWithdrawal()">Submit</button>
+          <div class="withdrawal-48h-notice-green">
+            Withdrawal pending • በ 48 ሰዓት ውስጥ ክፍያው ይደርስዎታል • Your payment will arrive within 48 hours.
+          </div>
           <div id="withdrawalSectionActivity" class="section-activity-footer"></div>
           <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
         </div>
@@ -1071,22 +1141,20 @@
           <div class="task-card-row">
             <div>
               <div style="font-weight: 700;">Daily Check-In Bonus</div>
-              <small style="color: var(--text-muted);">Tap claim once every 24 hours</small>
+              <small style="color: var(--text-muted);">Open full-screen claim • 24h cooldown</small>
             </div>
             <span class="task-reward-pill">+50 ETB</span>
           </div>
-          <button type="button" class="btn-success" id="dailyCheckinBtn" onclick="claimDailyTaskReward('checkin', 50)">Claim Daily Check-In (+50 ETB)</button>
+          <button type="button" class="btn-success" id="dailyCheckinBtn" onclick="openDailyTaskClaimCard('checkin', 50, 'Daily Check-In Bonus')">Open 50 ETB Task</button>
 
           <div class="task-card-row" style="margin-top: 10px;">
             <div>
-              <div style="font-weight: 700;">Review Investment Packages</div>
-              <small style="color: var(--text-muted);">Explore daily/weekly return plans</small>
+              <div style="font-weight: 700;">Investment Package Bonus</div>
+              <small style="color: var(--text-muted);">Open full-screen claim • 24h cooldown</small>
             </div>
             <span class="task-reward-pill">+30 ETB</span>
           </div>
-          <button type="button" class="btn-primary" id="dailyPackageTaskBtn" onclick="claimDailyTaskReward('packages', 30)">Claim Package Task (+30 ETB)</button>
-
-          <div id="dailyTaskStatusMsg" style="margin-top: 8px; font-size: 0.74rem; color: #4ade80; text-align: center;"></div>
+          <button type="button" class="btn-primary" id="dailyPackageTaskBtn" onclick="openDailyTaskClaimCard('packages', 30, 'Investment Package Bonus')">Open 30 ETB Task</button>
 
           <button type="button" class="back-to-tiles-btn" onclick="closeAllInnerPanels('bnav-home')">Back</button>
         </div>
@@ -1135,31 +1203,31 @@
           <h3>Packages (≤200k)</h3>
 
           <div class="pkg-item">
-            <div class="pkg-head"><span>Starter (1,000 ETB)</span><span class="pkg-badge">7 Days • +14%</span></div>
-            <div class="pkg-meta">Profit: +140 ETB • Total Return: 1,140 ETB • Payout: Every 1 Day (7 intervals)</div>
-            <div class="pkg-user-tip">💡 Best for beginners starting with small capital and short 1-week lock-in.</div>
-            <button class="btn-primary" onclick="buyPackage(1000, 'Starter Plan', 140, 'Every 1 Day (7 intervals)')">Invest 1,000 ETB</button>
+            <div class="pkg-head"><span>Starter (1,000 ETB)</span><span class="pkg-badge">7 Days • +50%</span></div>
+            <div class="pkg-meta">Profit: +500 ETB • Total Return: 1,500 ETB • Payout: Every 1 Day (7 intervals)</div>
+            <div class="pkg-user-tip">💡 High 50% return tier for starting capital with short 1-week lock-in.</div>
+            <button class="btn-primary" onclick="buyPackage(1000, 'Starter Plan', 500, 'Every 1 Day (7 intervals)')">Invest 1,000 ETB</button>
           </div>
 
           <div class="pkg-item">
-            <div class="pkg-head"><span>Growth (10,000 ETB)</span><span class="pkg-badge">15 Days • +25%</span></div>
-            <div class="pkg-meta">Profit: +2,500 ETB • Total Return: 12,500 ETB • Payout: Every 3 Days (5 intervals)</div>
-            <div class="pkg-user-tip">💡 Best balance of steady 3-day payouts and stronger medium-term growth.</div>
-            <button class="btn-primary" onclick="buyPackage(10000, 'Growth Plan', 2500, 'Every 3 Days (5 intervals)')">Invest 10,000 ETB</button>
+            <div class="pkg-head"><span>Growth (10,000 ETB)</span><span class="pkg-badge">15 Days • +65%</span></div>
+            <div class="pkg-meta">Profit: +6,500 ETB • Total Return: 16,500 ETB • Payout: Every 3 Days (5 intervals)</div>
+            <div class="pkg-user-tip">💡 Strong 65% return with steady 3-day payout intervals.</div>
+            <button class="btn-primary" onclick="buyPackage(10000, 'Growth Plan', 6500, 'Every 3 Days (5 intervals)')">Invest 10,000 ETB</button>
           </div>
 
           <div class="pkg-item">
-            <div class="pkg-head"><span>Pro (50,000 ETB)</span><span class="pkg-badge">30 Days • +35%</span></div>
-            <div class="pkg-meta">Profit: +17,500 ETB • Total Return: 67,500 ETB • Payout: Every 5 Days (6 intervals)</div>
-            <div class="pkg-user-tip">💡 Designed for active investors seeking higher monthly yield with 5-day intervals.</div>
-            <button class="btn-primary" onclick="buyPackage(50000, 'Pro Plan', 17500, 'Every 5 Days (6 intervals)')">Invest 50,000 ETB</button>
+            <div class="pkg-head"><span>Pro (50,000 ETB)</span><span class="pkg-badge">30 Days • +80%</span></div>
+            <div class="pkg-meta">Profit: +40,000 ETB • Total Return: 90,000 ETB • Payout: Every 5 Days (6 intervals)</div>
+            <div class="pkg-user-tip">💡 High-yield 80% plan designed for active investors over 30 days.</div>
+            <button class="btn-primary" onclick="buyPackage(50000, 'Pro Plan', 40000, 'Every 5 Days (6 intervals)')">Invest 50,000 ETB</button>
           </div>
 
           <div class="pkg-item">
-            <div class="pkg-head"><span>Max (200,000 ETB)</span><span class="pkg-badge">60 Days • +45%</span></div>
-            <div class="pkg-meta">Profit: +90,000 ETB • Total Return: 290,000 ETB • Payout: Every 10 Days (6 intervals)</div>
-            <div class="pkg-user-tip">💡 Highest return tier for larger capital with structured 10-day reward cycles.</div>
-            <button class="btn-primary" onclick="buyPackage(200000, 'Executive Max Plan', 90000, 'Every 10 Days (6 intervals)')">Invest 200,000 ETB</button>
+            <div class="pkg-head"><span>Max (200,000 ETB)</span><span class="pkg-badge">60 Days • +100%</span></div>
+            <div class="pkg-meta">Profit: +200,000 ETB • Total Return: 400,000 ETB • Payout: Every 10 Days (6 intervals)</div>
+            <div class="pkg-user-tip">💡 Maximum 100% double-return tier up to 200,000 ETB.</div>
+            <button class="btn-primary" onclick="buyPackage(200000, 'Executive Max Plan', 200000, 'Every 10 Days (6 intervals)')">Invest 200,000 ETB</button>
           </div>
 
           <div id="packageSectionActivity" class="section-activity-footer"></div>
@@ -1256,6 +1324,7 @@
     const PLATFORM_BASE_URL = "https://ethioinvestapp.github.io/ethioinvest/";
     const SESSION_STORAGE_KEY = "ethioinvest_active_session_v1";
     const NEW_USER_ANN_CUTOFF_KEY = "ethioinvest_new_user_ann_cutoff_v1";
+    const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
     const DEFAULT_WELCOME_ANNOUNCEMENT = {
       id: "welcome-ethioinvest-default",
       message: "EthioInvest: Hello, Wellcome to Ethio Invest Platform",
@@ -1278,6 +1347,184 @@
     let localActivities = [];
     let isClaimingBonus = false;
     let bonusGateTimer = null;
+    let activeTaskSelection = null;
+    let isClaimingDailyTask = false;
+    let taskCelebrationTimer = null;
+
+    function getTaskCooldownKey(taskKey) {
+      return `ethioinvest_task_claimed_at_${currentUser || "guest"}_${taskKey}`;
+    }
+
+    function getRemainingTaskCooldownMs(taskKey) {
+      const raw = localStorage.getItem(getTaskCooldownKey(taskKey));
+      if (!raw) return 0;
+      const claimedAt = Number(raw);
+      if (isNaN(claimedAt)) return 0;
+      const elapsed = Date.now() - claimedAt;
+      return Math.max(0, TWENTY_FOUR_HOURS_MS - elapsed);
+    }
+
+    function formatRemaining24h(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function refreshDailyTaskButtonsUI() {
+      const checkinBtn = document.getElementById("dailyCheckinBtn");
+      const pkgBtn = document.getElementById("dailyPackageTaskBtn");
+
+      const remCheckin = getRemainingTaskCooldownMs("checkin");
+      if (checkinBtn) {
+        if (remCheckin > 0) {
+          checkinBtn.innerText = `Claimed • ${formatRemaining24h(remCheckin)}`;
+        } else {
+          checkinBtn.innerText = "Open 50 ETB Task";
+        }
+      }
+
+      const remPkg = getRemainingTaskCooldownMs("packages");
+      if (pkgBtn) {
+        if (remPkg > 0) {
+          pkgBtn.innerText = `Claimed • ${formatRemaining24h(remPkg)}`;
+        } else {
+          pkgBtn.innerText = "Open 30 ETB Task";
+        }
+      }
+
+      if (activeTaskSelection) {
+        const remActive = getRemainingTaskCooldownMs(activeTaskSelection.taskKey);
+        const modalBtn = document.getElementById("taskModalClaimBtn");
+        const modalSub = document.getElementById("taskModalSub");
+        if (modalBtn && modalSub) {
+          if (remActive > 0) {
+            modalBtn.innerText = `Claimed (${formatRemaining24h(remActive)})`;
+            modalBtn.classList.add("claimed");
+            modalBtn.disabled = true;
+            modalSub.innerText = `Next claim available in ${formatRemaining24h(remActive)}.`;
+          } else if (!isClaimingDailyTask) {
+            modalBtn.innerText = "Claim";
+            modalBtn.classList.remove("claimed");
+            modalBtn.disabled = false;
+            modalSub.innerText = `Tap Claim to add +${activeTaskSelection.rewardAmt}.00 ETB to your balance.`;
+          }
+        }
+      }
+    }
+
+    function openDailyTaskClaimCard(taskKey, rewardAmt, labelText) {
+      if (!currentUser) return;
+      if (taskCelebrationTimer) {
+        clearTimeout(taskCelebrationTimer);
+        taskCelebrationTimer = null;
+      }
+      activeTaskSelection = { taskKey, rewardAmt, labelText };
+      const overlay = document.getElementById("daily-task-fullscreen-overlay");
+      const titleEl = document.getElementById("taskModalTitle");
+      const successEl = document.getElementById("taskModalSuccessMsg");
+      if (titleEl) titleEl.innerText = `${rewardAmt}.00 ETB Bonus — ${labelText}`;
+      if (successEl) successEl.classList.remove("show");
+      if (overlay) overlay.classList.add("active");
+      refreshDailyTaskButtonsUI();
+    }
+
+    function closeDailyTaskClaimCard() {
+      if (taskCelebrationTimer) {
+        clearTimeout(taskCelebrationTimer);
+        taskCelebrationTimer = null;
+      }
+      activeTaskSelection = null;
+      const overlay = document.getElementById("daily-task-fullscreen-overlay");
+      const successEl = document.getElementById("taskModalSuccessMsg");
+      if (successEl) successEl.classList.remove("show");
+      if (overlay) overlay.classList.remove("active");
+    }
+
+    async function confirmDailyTaskClaim() {
+      if (!currentUser || !activeTaskSelection || isClaimingDailyTask) return;
+      const { taskKey, rewardAmt, labelText } = activeTaskSelection;
+      if (getRemainingTaskCooldownMs(taskKey) > 0) {
+        refreshDailyTaskButtonsUI();
+        return;
+      }
+
+      isClaimingDailyTask = true;
+      const modalBtn = document.getElementById("taskModalClaimBtn");
+      const successEl = document.getElementById("taskModalSuccessMsg");
+      if (modalBtn) {
+        modalBtn.innerText = "Claiming...";
+        modalBtn.disabled = true;
+      }
+
+      try {
+        const userId = await ensureUserId();
+        const latestRows = await sbFetch(`/users?id=eq.${encodeURIComponent(userId)}&select=balance,bonus`);
+        const dbUser = Array.isArray(latestRows) && latestRows.length ? latestRows[0] : currentUserRecord;
+        const prevBal = Number((dbUser && dbUser.balance) || (currentUserRecord && currentUserRecord.balance) || 0);
+        const prevBonus = Number((dbUser && dbUser.bonus) || (currentUserRecord && currentUserRecord.bonus) || 0);
+        const nextBal = Number((prevBal + rewardAmt).toFixed(2));
+        const nextBonus = Number((prevBonus + rewardAmt).toFixed(2));
+
+        await sbFetch(`/users?id=eq.${encodeURIComponent(userId)}`, {
+          method: "PATCH",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({
+            balance: nextBal,
+            bonus: nextBonus
+          })
+        });
+
+        await sbFetch("/transactions", {
+          method: "POST",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({
+            user_id: userId,
+            type: "referral_bonus",
+            amount: rewardAmt,
+            fee: 0,
+            net_amount: rewardAmt,
+            account_details: `🎁 ${labelText} +${rewardAmt} ETB`,
+            status: "approved"
+          })
+        });
+
+        localStorage.setItem(getTaskCooldownKey(taskKey), String(Date.now()));
+        if (currentUserRecord) {
+          currentUserRecord.balance = nextBal;
+          currentUserRecord.bonus = nextBonus;
+        }
+        saveSessionState();
+        renderBalanceText();
+        launchFlowerConfettiBurst();
+
+        if (modalBtn) {
+          modalBtn.innerText = "Claimed";
+          modalBtn.classList.add("claimed");
+          modalBtn.disabled = true;
+        }
+        if (successEl) {
+          successEl.innerText = `🎁 Claimed +${rewardAmt}.00 ETB`;
+          successEl.classList.add("show");
+        }
+        refreshDailyTaskButtonsUI();
+        await loadUserDataFromSupabase();
+
+        taskCelebrationTimer = setTimeout(() => {
+          closeDailyTaskClaimCard();
+          refreshDailyTaskButtonsUI();
+        }, 2200);
+      } catch (err) {
+        alert("Daily task claim error: " + err.message);
+        if (modalBtn) {
+          modalBtn.innerText = "Claim";
+          modalBtn.disabled = false;
+        }
+      } finally {
+        isClaimingDailyTask = false;
+      }
+    }
 
     function renderLiveFlowTicker() {
       const track = document.getElementById("liveFlowTickerTrack");
@@ -1285,10 +1532,10 @@
 
       const baseFeed = [
         { kind: "deposit", label: "Telebirr • 09•••718", amount: 500 },
-        { kind: "investment", label: "Starter Plan", amount: 1000 },
+        { kind: "investment", label: "Starter Plan (+50%)", amount: 1000 },
         { kind: "withdrawal", label: "CBE • 1000•••585", amount: 500 },
         { kind: "deposit", label: "Abyssinia • 166•••979", amount: 1500 },
-        { kind: "investment", label: "Growth Plan", amount: 10000 },
+        { kind: "investment", label: "Growth Plan (+65%)", amount: 10000 },
         { kind: "withdrawal", label: "Telebirr • 09•••470", amount: 1200 }
       ];
 
@@ -1369,7 +1616,7 @@
         return "<strong>EthioInvest:</strong> በአንድ ጊዜ ማውጣት የሚቻለው ከ 300 ETB እስከ 25,000 ETB ነው፤ በቀን ደግሞ ጠቅላላ ገደቡ 100,000 ETB ነው። / Single withdrawal is 300 to 25,000 ETB, with a 100,000 ETB daily limit.";
       }
 
-      return "<strong>EthioInvest:</strong> <strong>EthioInvest</strong> ጥሩ እና የተዋቀረ የኢትዮጵያ ብር (ETB) የኢንቨስትመንት መድረክ ነው። በተለያዩ ፓኬጆች በመዋዕለ ንዋይ በማፍሰስ በተወሰነ ጊዜ ውስጥ ትርፍ ማግኘት ይችላሉ።<br><br><strong>EthioInvest (EN):</strong> EthioInvest is a great ETB investment platform designed to help you grow your capital and earn structured profits across our investment packages.";
+      return "<strong>EthioInvest:</strong> <strong>EthioInvest</strong> ጥሩ እና የተዋቀረ የኢትዮጵያ ብር (ETB) የኢንቨስትመንት መድረክ ነው። በተለያዩ ፓኬጆች በመዋዕለ ንዋይ በማፍሰስ በተወሰነ ጊዜ ውስጥ ከፍተኛ ትርፍ ማግኘት ይችላሉ።<br><br><strong>EthioInvest (EN):</strong> EthioInvest is a great ETB investment platform designed to help you grow your capital and earn strong profits across our investment packages.";
     }
 
     function askSupportQuestion(presetText) {
@@ -1387,44 +1634,6 @@
       const reply = generateRestrictedEthioInvestReply(text);
       setTimeout(() => appendSupportMessage(reply, false), 220);
       inp.value = "";
-    }
-
-    function claimDailyTaskReward(taskKey, rewardAmt) {
-      if (!currentUser) return;
-      const todayStamp = new Date().toISOString().slice(0, 10);
-      const storageKey = `ethioinvest_daily_task_${currentUser}_${taskKey}_${todayStamp}`;
-      const statusEl = document.getElementById("dailyTaskStatusMsg");
-
-      if (localStorage.getItem(storageKey) === "1") {
-        if (statusEl) statusEl.innerText = `Today's ${taskKey} reward (+${rewardAmt} ETB) is already claimed.`;
-        return;
-      }
-
-      localStorage.setItem(storageKey, "1");
-      if (currentUserRecord) {
-        currentUserRecord.balance = Number((Number(currentUserRecord.balance || 0) + rewardAmt).toFixed(2));
-        currentUserRecord.bonus = Number((Number(currentUserRecord.bonus || 0) + rewardAmt).toFixed(2));
-      }
-
-      localActivities.unshift({
-        id: "TASK-" + Date.now(),
-        section: "referral_bonus",
-        title: `Daily Task Reward +${rewardAmt} ETB`,
-        amount: rewardAmt,
-        type: "plus",
-        status: "approved",
-        created_at: new Date().toISOString(),
-        time: new Date().toLocaleString()
-      });
-      saveLocalActivities();
-      saveSessionState();
-      renderBalanceText();
-      renderHistory();
-      renderAllSectionActivities();
-
-      if (statusEl) {
-        statusEl.innerText = `Claimed +${rewardAmt} ETB daily task reward!`;
-      }
     }
 
     function ensureAnnouncementCutoffSet() {
@@ -1587,7 +1796,8 @@
       canvas.style.display = "block";
 
       const colors = ["#4ade80", "#38bdf8", "#facc15", "#f472b6", "#fb923c", "#a78bfa"];
-      const petals = Array.from({ length: 95 }, () => ({
+      const giftEmojis = ["🎁", "💐", "🌸", "✨"];
+      const petals = Array.from({ length: 95 }, (_, idx) => ({
         x: Math.random() * canvas.width,
         y: -20 - Math.random() * canvas.height * 0.4,
         r: 4 + Math.random() * 6,
@@ -1596,7 +1806,9 @@
         rot: Math.random() * Math.PI * 2,
         vRot: (Math.random() - 0.5) * 0.16,
         color: colors[Math.floor(Math.random() * colors.length)],
-        isCircle: Math.random() > 0.45
+        isCircle: Math.random() > 0.45,
+        isGift: idx % 4 === 0,
+        glyph: giftEmojis[idx % giftEmojis.length]
       }));
 
       const start = performance.now();
@@ -1612,13 +1824,18 @@
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot);
-          ctx.fillStyle = p.color;
-          if (p.isCircle) {
-            ctx.beginPath();
-            ctx.arc(0, 0, p.r * 0.75, 0, Math.PI * 2);
-            ctx.fill();
+          if (p.isGift) {
+            ctx.font = "16px sans-serif";
+            ctx.fillText(p.glyph, -8, 6);
           } else {
-            ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r);
+            ctx.fillStyle = p.color;
+            if (p.isCircle) {
+              ctx.beginPath();
+              ctx.arc(0, 0, p.r * 0.75, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r);
+            }
           }
           ctx.restore();
         });
@@ -1945,12 +2162,16 @@
         });
         saveLocalActivities();
 
+        const serverBal = Number(u.balance || 0);
+        const localBal = Number((currentUserRecord && currentUserRecord.balance) || 0);
+        const mergedBal = isClaimingDailyTask ? Math.max(serverBal, localBal) : serverBal;
+
         const updatedUser = {
           id: u.id,
           phone: u.phone,
           email: localStorage.getItem("ethio_email_" + u.phone) || "",
           fullName: u.full_name || currentFullName || u.phone,
-          balance: Number(u.balance || 0),
+          balance: mergedBal,
           invested: Number(u.invested || 0),
           bonus: Number(u.bonus || 0),
           referralCode: u.referral_code,
@@ -1959,6 +2180,7 @@
         };
 
         applyUserRecordToUI(updatedUser, annList);
+        refreshDailyTaskButtonsUI();
         renderLiveFlowTicker();
       } catch (_) {}
     }
@@ -2407,6 +2629,7 @@
       document.getElementById("headerLogoutBtn").style.display = "inline-block";
       document.getElementById("headerUserSub").innerText = formatUserHeaderLabel();
       updateNotificationBellVisibility(true);
+      refreshDailyTaskButtonsUI();
       renderLiveFlowTicker();
       renderAllSectionActivities();
     }
@@ -2416,6 +2639,7 @@
         clearTimeout(bonusGateTimer);
         bonusGateTimer = null;
       }
+      closeDailyTaskClaimCard();
       currentUser = null;
       currentUserRecord = null;
       saveSessionState();
@@ -2493,6 +2717,7 @@
         currentAnnouncements = announcementsArr;
       }
       syncNotificationsUI();
+      refreshDailyTaskButtonsUI();
       renderLiveFlowTicker();
       renderAllSectionActivities();
     }
@@ -2527,6 +2752,7 @@
       panelEl.classList.add("active");
       if (tileEl) tileEl.classList.add("active");
       if (panelName === "notifications") markAllAnnouncementsSeen();
+      if (panelName === "dailytask") refreshDailyTaskButtonsUI();
       renderAllSectionActivities();
 
       document.querySelectorAll(".bnav-btn").forEach(b => b.classList.remove("active"));
@@ -2749,7 +2975,7 @@
         document.getElementById("withAmount").value = "";
         calculateNetPay();
         await loadUserDataFromSupabase();
-        alert("Withdrawal pending admin approval.");
+        alert("Withdrawal pending • በ 48 ሰዓት ውስጥ ክፍያው ይደርስዎታል • Your payment will arrive within 48 hours.");
       } catch (err) {
         alert("Withdrawal error: " + err.message);
       }
@@ -2838,7 +3064,11 @@
               : sec === "referral_bonus"
                 ? "Bonus pending"
                 : "Investment pending";
-        rightHtml = `<span class="tx-pending">${pendingLabel}</span>`;
+        const extra48hGreen =
+          sec === "withdrawal"
+            ? `<div style="margin-top:4px;color:#4ade80;font-weight:800;font-size:0.71rem;">በ 48 ሰዓት ውስጥ ክፍያው ይደርስዎታል • Your payment will arrive within 48 hours.</div>`
+            : "";
+        rightHtml = `<div><span class="tx-pending">${pendingLabel}</span>${extra48hGreen}</div>`;
       }
 
       return `
@@ -2905,6 +3135,7 @@
     }
 
     setInterval(() => {
+      refreshDailyTaskButtonsUI();
       if (currentUser && document.getElementById("dashboard-section").style.display === "block") {
         loadUserDataFromSupabase();
       }
@@ -2916,6 +3147,7 @@
       runThreeSecondSplashScreen();
       updateRegisterButtonState();
       renderEyeIconSvg(balanceHidden);
+      refreshDailyTaskButtonsUI();
       renderLiveFlowTicker();
       syncNotificationsUI();
       renderAllSectionActivities();
